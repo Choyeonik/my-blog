@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>for문 대신 map과 filter로: 배열 고차 함수, 스프레드, 구조 분해 할당 — Portfolio Blog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600&family=Noto+Sans+KR:wght@300;400;500;700&family=EB+Garamond:ital@0;1&family=Cormorant+Garamond:ital,wght@0,300..700;1,300..700&family=Gowun+Batang&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../site.css">
+</head>
+<body>
+
+<div class="layout">
+<aside class="sidebar">
+
+    <div class="brand">Yeonn</div>
+
+    <section class="categories">
+      <ul class="category-list">
+        <li>
+          <a class="category-total" href="../../../index.html">
+            <span class="cat-name">Total</span>
+            <span class="count">49</span>
+          </a>
+          <ul class="category-sub">
+      <li>
+        <a href="../../../index.html?filter=Project"><span class="cat-name">Project</span> <span class="count">2</span></a>
+        
+      </li>
+      <li>
+        <a href="../../../index.html?filter=Study"><span class="cat-name">Study</span> <span class="count">22</span></a>
+        
+        <ul class="category-sub-nested">
+          
+            <li><a href="../../../index.html?filter=Learned">Learned <span class="count">22</span></a></li>
+          
+        </ul>
+      </li>
+      <li>
+        <a href="../../../index.html?filter=Photo"><span class="cat-name">Photo</span> <span class="count">25</span></a>
+        
+      </li><li><a href="../../../index.html?filter=about"><span class="cat-name">About</span></a></li></ul>
+        </li>
+      </ul>
+    </section>
+
+    <div class="sidebar-links">
+      <a href="../../../write.html" class="write-link">새 글 쓰기 →</a>
+      <a href="../../../settings.html" class="write-link">설정 →</a>
+    </div>
+
+  </aside>
+
+  <main class="post-page">
+
+    <!-- 검정 고정 프레임 + 링바인더: 홈 화면(.main)과 같은 디자인이 개별 글 페이지에도 이어지도록 함 -->
+    <div class="main-frame-top" aria-hidden="true"></div>
+    <div class="main-frame-bottom" aria-hidden="true"></div>
+    <div class="main-frame-right" aria-hidden="true"></div>
+    <div class="ring-strip" aria-hidden="true">
+      <span class="ring"></span>
+      <span class="ring"></span>
+      <span class="ring"></span>
+    </div>
+
+    <div class="page-inner">
+
+    <div class="main-topbar">
+      <section class="search-box">
+        <form action="../../../index.html" method="get">
+          <input type="text" name="q" placeholder="검색어를 입력하세요">
+          <button type="submit" aria-label="검색">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </button>
+        </form>
+      </section>
+    </div>
+
+    <div class="post-header">
+      <div class="card-tag">Learned</div>
+      <h1>for문 대신 map과 filter로: 배열 고차 함수, 스프레드, 구조 분해 할당</h1>
+      <p class="post-desc">11_JavaScript 01_Core 실습 2편. forEach·map·filter로 메뉴 배열을 다루고, ==와 ===를 비교하고, 스프레드로 배열·객체를 복사하고, 구조 분해 할당으로 값을 꺼냈다. 실습 주석에 &#39;깊은 복사&#39;라고 잘못 적은 부분도 바로잡았다.</p>
+      <div class="post-date">2026-11-17</div>
+    </div>
+
+    <article class="post-body">
+<h2 id="들어가며-situation">들어가며 (Situation)</h2>
+<p>11_JavaScript 강의 <code>01_Core</code> 실습 2편이다. 1편에서 변수·객체·함수·화살표 함수를 봤고, 이번에는 그걸 엮어서 <strong>배열과 객체를 다루는 문법</strong> 세 가지(<code>06_higher-order-method.js</code>, <code>07_spread-syntax.js</code>, <code>08_destructuring.js</code>)를 실습했다.</p>
+<table>
+<thead>
+<tr>
+<th>편</th>
+<th>다룬 것</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1편</td>
+<td>변수, 객체, 함수, 화살표 함수, 배열</td>
+</tr>
+<tr>
+<td><strong>2편 (이 글)</strong></td>
+<td>고차 함수, 스프레드, 구조 분해 할당</td>
+</tr>
+<tr>
+<td>3~4편</td>
+<td>DOM, 이벤트</td>
+</tr>
+<tr>
+<td>5~6편</td>
+<td>비동기</td>
+</tr>
+</tbody></table>
+<h2 id="문제-상황-task">문제 상황 (Task)</h2>
+<p>1편 마지막 실습(<code>05_array.js</code>)에서는 배열을 <code>for(let i = 0; i &lt; menus.length; i++)</code>로 돌았다. Java에서 하던 방식 그대로다. 이 방식에는 불편한 점이 세 가지 있었다.</p>
+<ul>
+<li>&quot;분식만 골라서 이름만 뽑기&quot;처럼 조건이 붙으면 <code>for</code> + <code>if</code> + 새 배열 <code>push</code>가 매번 반복된다.</li>
+<li>배열·객체를 다른 변수에 넘기면 <strong>원본까지 같이 바뀌는</strong> 문제가 있다.</li>
+<li>객체에서 <code>name</code>, <code>price</code>, <code>category</code>를 꺼내려면 <code>menu.name</code>, <code>menu.price</code>, <code>menu.category</code>를 한 줄씩 써야 한다.</li>
+</ul>
+<h2 id="해결-과정-action">해결 과정 (Action)</h2>
+<h3 id="1-고차-함수-foreach-map-filter">1. 고차 함수: forEach, map, filter</h3>
+<p>주석에 정의를 먼저 적었다.</p>
+<blockquote>
+<p>고차함수란? 함수를 인자로 전달 받거나, 함수를 반환하는 함수. 배열의 고차 함수는 콜백 함수를 인자로 받아 배열의 요소를 순회하며 처리하게 된다.</p>
+</blockquote>
+<p>실습 데이터는 메뉴 다섯 개다.</p>
+<pre><code class="language-js">const menus = [
+    { name: &#39;치즈 떡볶이&#39; , category : &#39;분식&#39; , price : 14000},
+    { name: &#39;돌솥비빔밥&#39; , category : &#39;한식&#39; , price : 14000},
+    { name: &#39;오마카세&#39; , category : &#39;일식&#39; , price : 14000},
+    { name: &#39;돼지고기&#39; , category : &#39;한식&#39; , price : 14000},
+    { name: &#39;학식&#39; , category : &#39;괴식&#39; , price : 14000}
+];
+
+menus.forEach( menu =&gt; console.log(menu));
+
+const names = menus.map( menu =&gt; menu.name);
+
+const snacks = menus.filter( menu =&gt; menu.category === &#39;분식&#39;);
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>메서드</th>
+<th>콜백이 반환하는 것</th>
+<th>결과</th>
+<th>이번 실습</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>forEach</code></td>
+<td>무시됨</td>
+<td><code>undefined</code> (반환값 없음)</td>
+<td>메뉴 하나씩 출력</td>
+</tr>
+<tr>
+<td><code>map</code></td>
+<td>새 요소</td>
+<td>같은 길이의 <strong>새 배열</strong></td>
+<td>이름만 모은 배열</td>
+</tr>
+<tr>
+<td><code>filter</code></td>
+<td><code>true</code>/<code>false</code></td>
+<td><code>true</code>인 요소만 모은 <strong>새 배열</strong></td>
+<td>분식만 모은 배열</td>
+</tr>
+</tbody></table>
+<p><code>map</code>과 <code>filter</code>는 원본 <code>menus</code>를 건드리지 않고 새 배열을 돌려준다는 점이 <code>for</code> + <code>push</code>와 가장 다르다.</p>
+<h3 id="2--와-">2. == 와 ===</h3>
+<p><code>filter</code> 조건을 쓰다가 비교 연산자 두 개를 확인했다.</p>
+<pre><code class="language-js">// == : 동등 비교 (암묵적으로 타입을 변환을 통해 같은 값인지 비교)
+// === : 일치 비교 (타입과 값니 모두 일치)
+console.log(` 1 == &#39;1&#39; : ${1 == &#39;1&#39;}`);    //  1 == &#39;1&#39; : true
+console.log(` 1 == &#39;1&#39; : ${1 === &#39;1&#39;}`);   //  1 == &#39;1&#39; : false
+</code></pre>
+<p>두 번째 줄 라벨을 복사해 붙이면서 <code>===</code>로 안 바꿔서 출력은 둘 다 <code>1 == &#39;1&#39;</code>로 나오지만, 값은 <code>true</code>, <code>false</code>로 다르다. 숫자 <code>1</code>과 문자열 <code>&#39;1&#39;</code>을 <code>==</code>는 같다고 하고 <code>===</code>는 다르다고 한다. 그래서 <code>filter</code> 조건에는 전부 <code>===</code>를 썼다.</p>
+<h3 id="3-filter와-map-체이닝-그리고-빈-배열">3. filter와 map 체이닝, 그리고 빈 배열</h3>
+<p>&quot;분식 중에서 1만 원 미만인 메뉴 이름&quot;을 메서드를 이어 붙여 구했다.</p>
+<pre><code class="language-js">const result = menus
+                    .filter(menu =&gt; menu.category === &#39;분식&#39;)
+                    .filter(menu =&gt; menu.price &lt; 10000)
+                    .map(menu =&gt; menu.name)
+console.log((result));
+</code></pre>
+<pre><code class="language-mermaid">flowchart LR
+    A[&quot;menus (5개)&quot;] --&gt;|&quot;filter: 분식&quot;| B[&quot;[치즈 떡볶이] (1개)&quot;]
+    B --&gt;|&quot;filter: 10000원 미만&quot;| C[&quot;[] (0개)&quot;]
+    C --&gt;|&quot;map: 이름만&quot;| D[&quot;[]&quot;]
+</code></pre>
+<p>결과는 빈 배열 <code>[]</code>이었다. 코드가 틀린 게 아니라 <strong>데이터 때문</strong>이었다. 메뉴 다섯 개의 가격이 전부 <code>14000</code>이라 1만 원 미만 조건을 통과하는 메뉴가 없다. 바로 위의 <code>menus.filter(menu =&gt; menu.price &lt; 10000)</code>도 같은 이유로 <code>[]</code>가 나온다.</p>
+<p>빈 배열에 <code>filter</code>나 <code>map</code>을 이어 불러도 에러 없이 빈 배열이 나온다. 그래서 체인 중간에 결과가 비어도 코드는 끝까지 돌고, 마지막에 <code>[]</code>만 남는다.</p>
+<h3 id="4-스프레드로-배열·객체-복사하기">4. 스프레드로 배열·객체 복사하기</h3>
+<pre><code class="language-js">const cart = [&#39;치킨&#39;, &#39;피자&#39;];
+const cartRef = cart;   // 깊은 복사 (주소값을 복사)
+const cartCopy = [...cart]; // 얕은 복사 (값만 복사해서 새로운 배열 생성)
+
+cartRef.push(&#39;파스타&#39;);
+console.log(cart , cartRef);    // [&#39;치킨&#39;,&#39;피자&#39;,&#39;파스타&#39;] [&#39;치킨&#39;,&#39;피자&#39;,&#39;파스타&#39;]
+
+cartCopy.push(&#39;빠네파스타&#39;);
+console.log(cart , cartCopy);   // [&#39;치킨&#39;,&#39;피자&#39;,&#39;파스타&#39;] [&#39;치킨&#39;,&#39;피자&#39;,&#39;파스타&#39;,&#39;빠네파스타&#39;]
+</code></pre>
+<p><code>cartRef</code>에 <code>push</code>했더니 원본 <code>cart</code>도 바뀌었고, <code>cartCopy</code>에 <code>push</code>한 건 원본에 영향이 없었다. 주석에 적은 문제 그대로다.</p>
+<blockquote>
+<p>메뉴 데이터를 이곳 저곳에서 사용한다고 했을 때, 한 군데에서 수정하면 다른 곳에서는 영문도 모른 채 값이 변경된다.</p>
+</blockquote>
+<p><strong>용어는 바로잡아야 한다.</strong> 실습 주석에는 <code>cartRef = cart</code>를 &quot;깊은 복사&quot;, <code>[...cart]</code>를 &quot;얕은 복사&quot;라고 적었는데, MDN 용어 기준으로는 이렇다.</p>
+<table>
+<thead>
+<tr>
+<th>코드</th>
+<th>실습 주석</th>
+<th>정확한 용어</th>
+<th>새 배열이 생기나</th>
+<th>안쪽 객체</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>cartRef = cart</code></td>
+<td>깊은 복사</td>
+<td><strong>참조 복사</strong> (복사가 아님)</td>
+<td>아니오, 같은 배열</td>
+<td>같은 것</td>
+</tr>
+<tr>
+<td><code>[...cart]</code></td>
+<td>얕은 복사</td>
+<td><strong>얕은 복사</strong></td>
+<td>예</td>
+<td>공유</td>
+</tr>
+<tr>
+<td><code>structuredClone(cart)</code></td>
+<td>(실습 없음)</td>
+<td><strong>깊은 복사</strong></td>
+<td>예</td>
+<td>새로 만듦</td>
+</tr>
+</tbody></table>
+<p><code>cartRef = cart</code>는 주소만 하나 더 생긴 것이라 복사라고 부르지 않는다. 스프레드는 &quot;한 겹만&quot; 새로 만드는 얕은 복사다. 이번 실습 배열에는 문자열만 들어 있어서 차이가 안 보였는데, 안에 객체가 있으면 차이가 난다.</p>
+<pre><code class="language-js">// 예시 코드 (실습에 없음): 얕은 복사의 한계
+const orders = [{ menuName: &#39;치킨&#39;, qty: 1 }];
+const copy = [...orders];
+copy[0].qty = 5;
+console.log(orders[0].qty); // 5 — 안쪽 객체는 공유된다
+</code></pre>
+<p>객체도 같은 방식으로 복사했다.</p>
+<pre><code class="language-js">const order = {
+    menuName : &#39;뿌링클&#39;,
+    qty : 2
+}
+
+const orderRef = order;
+const orderCopy = {...order};
+
+console.log((order === orderRef))   // true
+console.log((order === orderCopy))  // false
+</code></pre>
+<p><code>===</code>는 객체끼리 비교할 때 <strong>같은 객체인지</strong>(주소)를 본다. 내용이 같아도 <code>orderCopy</code>는 새 객체라서 <code>false</code>다.</p>
+<h3 id="5-구조-분해-할당">5. 구조 분해 할당</h3>
+<p>배열에서 값 두 개를 꺼내는 걸 두 방식으로 써봤다.</p>
+<pre><code class="language-js">const menuArr =[&#39;치틴&#39; , &#39;피자&#39;];
+// 구조 분해 할당 적용
+const [chi1, piz1] = menuArr;
+
+// 요구사항 : 치킨과 피자를 각각 출력하라!
+const chi = menuArr[0];
+const piz = menuArr[1];
+</code></pre>
+<p>객체는 세 줄이 한 줄이 된다. 실습에서는 둘 다 주석으로 남겨두었다.</p>
+<pre><code class="language-js">// const name = menu.name;
+// const price = menu.price;
+// const category = menu.category;
+
+// 객체 구조 분해 할당 시에는 프로퍼티 key 와
+// 사용할 변수명이 일치해야 된다.
+// const {name , price, category} = menu;
+</code></pre>
+<p>배열은 <strong>순서</strong>로, 객체는 <strong>key 이름</strong>으로 꺼낸다. 객체 쪽 변수 이름을 <code>name1</code>처럼 바꾸면 그 key가 없어서 <code>undefined</code>가 된다. 맨 아래 <code>console.log(name1, price1, category1)</code>을 주석으로 남긴 게 그 확인 흔적이다.</p>
+<p>마지막으로 스프레드와 구조 분해를 합쳤다. <code>{...rest}</code>가 왼쪽에도 오른쪽에도 올 수 있어서 주석을 길게 남겼다.</p>
+<pre><code class="language-js">// = 왼쪽의 { } 안에 있으면 구조 분해 패턴이고, ...이름은 나머지를 새 객체로 모읍니다.
+// = 오른쪽의 { } 안에 있으면 객체 리터럴이고, ...값은 그 객체를 펼칩니다.
+// const {name, ...others} = menu; // others = name을 뺀 나머지
+const {...rest} = menu;
+// const rest = {...menu};
+console.log(rest);
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>위치</th>
+<th>문법 이름</th>
+<th>하는 일</th>
+<th>예</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>=</code> 오른쪽</td>
+<td>스프레드 (spread)</td>
+<td>펼친다</td>
+<td><code>const rest = {...menu}</code></td>
+</tr>
+<tr>
+<td><code>=</code> 왼쪽</td>
+<td>나머지 (rest)</td>
+<td>모은다</td>
+<td><code>const {...rest} = menu</code></td>
+</tr>
+</tbody></table>
+<p><code>...</code>는 같은데 위치에 따라 반대 일을 한다. 위 두 줄은 결과가 같다(둘 다 <code>menu</code>의 얕은 복사). 실제로 쓸모 있는 건 <code>const {name, ...others} = menu</code>처럼 일부만 빼고 나머지를 모을 때다.</p>
+<h2 id="결과-result">결과 (Result)</h2>
+<table>
+<thead>
+<tr>
+<th>작업</th>
+<th>Before</th>
+<th>After</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>조건 필터 + 이름 추출</td>
+<td><code>for</code> + <code>if</code> + <code>push</code></td>
+<td><code>filter().filter().map()</code> 체인 3줄</td>
+</tr>
+<tr>
+<td>배열 복사</td>
+<td><code>cartRef = cart</code> (원본도 바뀜)</td>
+<td><code>[...cart]</code> (원본 유지)</td>
+</tr>
+<tr>
+<td>객체 값 3개 꺼내기</td>
+<td>3줄</td>
+<td><code>const {name, price, category} = menu</code> 1줄</td>
+</tr>
+</tbody></table>
+<ul>
+<li><code>forEach</code>/<code>map</code>/<code>filter</code>의 반환값 차이를 표로 정리했다.</li>
+<li>체인 결과가 <code>[]</code>로 나온 원인이 코드가 아니라 데이터(가격이 전부 14000)였다는 걸 찾았다.</li>
+<li>실습 주석의 &quot;깊은 복사&quot; 표기를 참조 복사 / 얕은 복사 / 깊은 복사로 다시 나눴다.</li>
+<li><code>...</code>가 <code>=</code> 왼쪽이면 rest(모으기), 오른쪽이면 spread(펼치기)라는 규칙을 세웠다.</li>
+</ul>
+<h2 id="더-학습하면-좋은-개념">더 학습하면 좋은 개념</h2>
+<ul>
+<li><strong>reduce</strong> — <code>map</code>, <code>filter</code>로 안 되는 &quot;합계·그룹핑&quot; 같은 작업을 한다. 장바구니 총액 계산이 대표 예다.</li>
+<li><strong>structuredClone과 깊은 복사</strong> — 얕은 복사의 한계를 넘는 표준 방법. 중첩 객체를 안전하게 복사해야 할 때 필요하다.</li>
+<li><strong>불변성(Immutability)</strong> — 원본을 바꾸지 않고 새 배열·객체를 만드는 습관. React 같은 프레임워크의 상태 관리가 이 전제 위에 있다.</li>
+<li><strong>Java Stream API</strong> — <code>filter().map()</code> 체인은 Java의 <code>stream().filter().map().toList()</code>와 거의 같은 모양이다. 둘을 나란히 보면 양쪽 다 빨리 익는다.</li>
+</ul>
+<h2 id="참고-자료">참고 자료</h2>
+<ul>
+<li><a href="https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Global_Objects/Array/forEach">MDN - Array.prototype.forEach()</a></li>
+<li><a href="https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Global_Objects/Array/map">MDN - Array.prototype.map()</a></li>
+<li><a href="https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Global_Objects/Array/filter">MDN - Array.prototype.filter()</a></li>
+<li><a href="https://developer.mozilla.org/ko/docs/Web/JavaScript/Equality_comparisons_and_sameness">MDN - 동등 비교 및 동일성</a></li>
+<li><a href="https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Operators/Spread_syntax">MDN - 전개 구문 (Spread syntax)</a></li>
+<li><a href="https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Operators/Destructuring_assignment">MDN - 구조 분해 할당</a></li>
+<li><a href="https://developer.mozilla.org/en-US/docs/Glossary/Shallow_copy">MDN - Shallow copy</a></li>
+<li><a href="https://developer.mozilla.org/en-US/docs/Glossary/Deep_copy">MDN - Deep copy</a></li>
+<li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/structuredClone">MDN - structuredClone()</a></li>
+</ul>
+
+    </article>
+
+    <div class="post-edit-bar">
+      <a class="post-edit-link" href="../../../write.html?edit=2026-11-17-for%EB%AC%B8-%EB%8C%80%EC%8B%A0-map%EA%B3%BC-filter%EB%A1%9C-%EB%B0%B0%EC%97%B4-%EA%B3%A0%EC%B0%A8-%ED%95%A8%EC%88%98%2C-%EC%8A%A4%ED%94%84%EB%A0%88%EB%93%9C%2C-%EA%B5%AC%EC%A1%B0-%EB%B6%84%ED%95%B4-%ED%95%A0%EB%8B%B9.html">수정하기 →</a>
+    </div>
+
+    <nav class="post-nav">
+      <a class="post-nav-item " href="../../Study/Learned/2026-11-17-%EC%9E%90%EB%B0%94%EC%8A%A4%ED%81%AC%EB%A6%BD%ED%8A%B8-%EB%B3%80%EC%88%98%EC%97%94-%EC%99%9C-%ED%83%80%EC%9E%85%EC%9D%B4-%EC%97%86%EC%9D%84%EA%B9%8C-%EB%8F%99%EC%A0%81-%ED%83%80%EC%9E%85%2C-%EA%B0%9D%EC%B2%B4%2C-%ED%95%A8%EC%88%98-%ED%98%B8%EC%9D%B4%EC%8A%A4%ED%8C%85.html">
+         <span class="post-nav-label">이전 글</span>
+         <span class="post-nav-title">자바스크립트 변수엔 왜 타입이 없을까: 동적 타입, 객체, 함수 호이스팅</span>
+       </a>
+      <a class="post-nav-item is-next" href="../../Study/Learned/2026-11-18-%ED%81%B4%EB%A6%AD%ED%95%9C-%EC%9C%84%EC%B9%98%EC%99%80-%EC%9E%85%EB%A0%A5%ED%95%9C-%EA%B8%80%EC%9E%90-%EC%88%98%EB%8A%94-%EC%96%B4%EB%94%94%EC%84%9C-%EC%98%AC%EA%B9%8C-%EC%9D%B4%EB%B2%A4%ED%8A%B8-%EA%B0%9D%EC%B2%B4%2C-this%2C-%ED%8F%BC-%EC%9D%B4%EB%B2%A4%ED%8A%B8.html">
+         <span class="post-nav-label">다음 글</span>
+         <span class="post-nav-title">클릭한 위치와 입력한 글자 수는 어디서 올까: 이벤트 객체, this, 폼 이벤트</span>
+       </a>
+    </nav>
+
+    </div>
+  </main>
+
+</div>
+
+<script src="../../../sidebar-motion.js"></script>
+<script type="module">
+  // 본문의 ```mermaid 코드 블록을 다이어그램으로 바꿔 그림 (mermaid를 쓴 글에만 포함됨)
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';
+  document.querySelectorAll('pre > code.language-mermaid').forEach(code => {
+    const div = document.createElement('div');
+    div.className = 'mermaid';
+    div.textContent = code.textContent;
+    code.parentElement.replaceWith(div);
+  });
+  mermaid.initialize({ startOnLoad: false });
+  mermaid.run();
+</script>
+</body>
+</html>

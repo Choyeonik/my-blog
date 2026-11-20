@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>5초 뒤 로그가 왜 먼저 안 찍힐까: setTimeout, 동기와 비동기, 이벤트 루프 — Portfolio Blog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600&family=Noto+Sans+KR:wght@300;400;500;700&family=EB+Garamond:ital@0;1&family=Cormorant+Garamond:ital,wght@0,300..700;1,300..700&family=Gowun+Batang&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../site.css">
+</head>
+<body>
+
+<div class="layout">
+<aside class="sidebar">
+
+    <div class="brand">Yeonn</div>
+
+    <section class="categories">
+      <ul class="category-list">
+        <li>
+          <a class="category-total" href="../../../index.html">
+            <span class="cat-name">Total</span>
+            <span class="count">49</span>
+          </a>
+          <ul class="category-sub">
+      <li>
+        <a href="../../../index.html?filter=Project"><span class="cat-name">Project</span> <span class="count">2</span></a>
+        
+      </li>
+      <li>
+        <a href="../../../index.html?filter=Study"><span class="cat-name">Study</span> <span class="count">22</span></a>
+        
+        <ul class="category-sub-nested">
+          
+            <li><a href="../../../index.html?filter=Learned">Learned <span class="count">22</span></a></li>
+          
+        </ul>
+      </li>
+      <li>
+        <a href="../../../index.html?filter=Photo"><span class="cat-name">Photo</span> <span class="count">25</span></a>
+        
+      </li><li><a href="../../../index.html?filter=about"><span class="cat-name">About</span></a></li></ul>
+        </li>
+      </ul>
+    </section>
+
+    <div class="sidebar-links">
+      <a href="../../../write.html" class="write-link">새 글 쓰기 →</a>
+      <a href="../../../settings.html" class="write-link">설정 →</a>
+    </div>
+
+  </aside>
+
+  <main class="post-page">
+
+    <!-- 검정 고정 프레임 + 링바인더: 홈 화면(.main)과 같은 디자인이 개별 글 페이지에도 이어지도록 함 -->
+    <div class="main-frame-top" aria-hidden="true"></div>
+    <div class="main-frame-bottom" aria-hidden="true"></div>
+    <div class="main-frame-right" aria-hidden="true"></div>
+    <div class="ring-strip" aria-hidden="true">
+      <span class="ring"></span>
+      <span class="ring"></span>
+      <span class="ring"></span>
+    </div>
+
+    <div class="page-inner">
+
+    <div class="main-topbar">
+      <section class="search-box">
+        <form action="../../../index.html" method="get">
+          <input type="text" name="q" placeholder="검색어를 입력하세요">
+          <button type="submit" aria-label="검색">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </button>
+        </form>
+      </section>
+    </div>
+
+    <div class="post-header">
+      <div class="card-tag">Learned</div>
+      <h1>5초 뒤 로그가 왜 먼저 안 찍힐까: setTimeout, 동기와 비동기, 이벤트 루프</h1>
+      <p class="post-desc">11_JavaScript 03_Async 실습 5편. setTimeout과 setInterval로 피자 조리와 배달 카운트다운을 만들고, 바쁜 대기(sleep)로 만든 동기 코드와 setTimeout 비동기 코드를 비교하며 태스크 큐와 이벤트 루프를 정리했다.</p>
+      <div class="post-date">2026-11-20</div>
+    </div>
+
+    <article class="post-body">
+<h2 id="들어가며-situation">들어가며 (Situation)</h2>
+<p>11_JavaScript 강의의 마지막 실습 폴더 <code>03_Async</code>다. 파일이 네 개라 두 편으로 나눴다.</p>
+<table>
+<thead>
+<tr>
+<th>편</th>
+<th>다룬 것</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1~2편</td>
+<td>JS 문법</td>
+</tr>
+<tr>
+<td>3~4편</td>
+<td>DOM, 이벤트</td>
+</tr>
+<tr>
+<td><strong>5편 (이 글)</strong></td>
+<td><code>01_timer.html</code>, <code>02_asynchronous.html</code></td>
+</tr>
+<tr>
+<td>6편</td>
+<td><code>03_promise-async-await.html</code>, <code>04_fetch.html</code></td>
+</tr>
+</tbody></table>
+<p>이번 글은 비동기의 출발점이다. 분식집 주방에서 음식을 조리하는 동안 다음 손님 주문을 받을 수 있는가, 라는 예제로 실습했다.</p>
+<h2 id="문제-상황-task">문제 상황 (Task)</h2>
+<p>지금까지 쓴 코드는 전부 위에서 아래로 한 줄씩 실행됐다. 이걸 <strong>동기</strong>라고 한다. 실습 주석에 이 방식의 한계를 적었다.</p>
+<blockquote>
+<p>떡볶이 조리 (3초)가 끝날 때까지 다음 손님 주문을 받을 수 없게 된다.</p>
+</blockquote>
+<p>그리고 이게 왜 웹에서 문제인지도 적었다.</p>
+<blockquote>
+<p>프론트 서버에서는 백엔드 서버에게 데이터를 달라고 요청을 보내게 되는데, 만약 백엔드 서버에서 응답이 느리게 된다면 사용자는 영문도 모른 채 화면이 멈추는 경험을 하게 된다.</p>
+</blockquote>
+<p>JS는 한 번에 한 줄만 실행하는 <strong>싱글 스레드</strong> 언어다. Java처럼 스레드를 하나 더 만들 수도 없는데, 오래 걸리는 작업을 기다리면서 화면은 멈추지 않게 해야 했다.</p>
+<h2 id="해결-과정-action">해결 과정 (Action)</h2>
+<h3 id="1-settimeout-실행-순서가-뒤집혔다">1. setTimeout: 실행 순서가 뒤집혔다</h3>
+<pre><code class="language-js">// 피자를 조리하는 데 걸리는 시간 (5초)
+setTimeout( () =&gt; console.log(&#39;5초 경과! 피자 조리 완료~~&#39;) , 5000 )
+// 프로그래밍 개념으로는 5초 경과 메세지 후에
+// 아래 주문 메세지가 나와야 한다.
+console.log(&quot;주문 하실 사람~~~!&quot;)
+</code></pre>
+<p>코드 순서대로라면 피자 완료가 먼저 찍혀야 하는데, 실제로는 <code>주문 하실 사람~~~!</code>이 먼저 찍히고 5초 뒤에 피자 완료가 찍혔다.</p>
+<blockquote>
+<p>비동기 작업은 코드가 끝나기만을 기다리며 대기하는 것이 아닌 별도의 작업 공간에서 오래 걸리는 작업을 별도로 수행하고 메인 코드의 흐름을 이어나가는 것이다.</p>
+</blockquote>
+<p><code>setTimeout(함수, 지연 시간, ...인자)</code>처럼 세 번째 인자부터는 콜백 함수에 넘길 값이다. 치킨 조리에서 이걸 썼다.</p>
+<pre><code class="language-js">setTimeout( (menuName) =&gt; console.log(&#39;3초 경과! ${menuName} 치킨 조리 완료~~&#39;) , 3000 , &quot;치킨&quot; )
+</code></pre>
+<p>여기서 실수가 있었다. 3초 뒤 출력이 <code>3초 경과! 치킨 치킨 조리 완료~~</code>가 아니라 <strong><code>3초 경과! ${menuName} 치킨 조리 완료~~</code></strong> 그대로 나온다. 문자열을 백틱(<code>`</code>)이 아니라 작은따옴표(<code>&#39;</code>)로 감싸서 <code>${}</code>가 치환되지 않았다. 1편에서 본 템플릿 리터럴은 백틱일 때만 동작한다. 바로 아래 <code>setInterval</code> 코드는 백틱으로 써서 숫자가 제대로 들어갔다.</p>
+<pre><code class="language-js">// 수정 (실습 파일엔 작은따옴표로 남아 있음)
+setTimeout( (menuName) =&gt; console.log(`3초 경과! ${menuName} 조리 완료~~`) , 3000 , &quot;치킨&quot; )
+</code></pre>
+<h3 id="2-setinterval-배달-카운트다운">2. setInterval: 배달 카운트다운</h3>
+<pre><code class="language-js">let count = 1;
+
+const interval = setInterval(() =&gt; {
+    console.log(`배달 도착까지 ${5 -count} 초`);
+    count++;
+
+    // 1초 간의 간격으로 반복 실행하기 때문에
+    // 종료의 조건을 달아주는 것이 중요하다.
+    if(count == 5) {
+        // 해당 함수는 interval 함수를 제거하는 역할을 한다.
+        clearInterval(interval);
+        console.log(&#39;배달 완료~&#39;)
+    }
+} , 1000);
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>경과</th>
+<th>출력</th>
+<th><code>count</code> (출력 후)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1초</td>
+<td><code>배달 도착까지 4 초</code></td>
+<td>2</td>
+</tr>
+<tr>
+<td>2초</td>
+<td><code>배달 도착까지 3 초</code></td>
+<td>3</td>
+</tr>
+<tr>
+<td>3초</td>
+<td><code>배달 도착까지 2 초</code></td>
+<td>4</td>
+</tr>
+<tr>
+<td>4초</td>
+<td><code>배달 도착까지 1 초</code> + <code>배달 완료~</code></td>
+<td>5 → <code>clearInterval</code></td>
+</tr>
+</tbody></table>
+<p><code>setInterval</code>은 <code>clearInterval</code>을 부르기 전까지 영원히 반복한다. 그래서 반환값(타이머 ID)을 <code>interval</code> 변수에 받아두고, 종료 조건에서 그 ID를 넘겨 멈췄다.</p>
+<p>파일 하나에 타이머 세 개가 섞여 있어서 실제 콘솔은 이 순서로 찍힌다.</p>
+<table>
+<thead>
+<tr>
+<th>시점</th>
+<th>출력</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0초</td>
+<td><code>주문 하실 사람~~~!</code></td>
+</tr>
+<tr>
+<td>1초</td>
+<td><code>배달 도착까지 4 초</code></td>
+</tr>
+<tr>
+<td>2초</td>
+<td><code>배달 도착까지 3 초</code></td>
+</tr>
+<tr>
+<td>3초</td>
+<td><code>3초 경과! ${menuName} 치킨 조리 완료~~</code>, <code>배달 도착까지 2 초</code></td>
+</tr>
+<tr>
+<td>4초</td>
+<td><code>배달 도착까지 1 초</code>, <code>배달 완료~</code></td>
+</tr>
+<tr>
+<td>5초</td>
+<td><code>5초 경과! 피자 조리 완료~~</code></td>
+</tr>
+</tbody></table>
+<p>3초 시점의 두 줄 순서는 타이머가 등록된 순서와 브라우저 처리에 따라 달라질 수 있다.</p>
+<h3 id="3-동기로-3초-기다리기-sleep">3. 동기로 3초 기다리기: sleep</h3>
+<p><code>02_asynchronous.html</code>에서는 비교를 위해 일부러 동기 방식으로 3초를 기다리는 함수를 만들었다.</p>
+<pre><code class="language-js">function sleep(func, delay) {
+    const delayUntil = Date.now() + delay;
+    while(Date.now() &lt; delayUntil);
+    // 전달받은 함수 실행
+    func();
+}
+
+function cook() {
+    console.log(&quot;떡볶이 조리 완료!!(3초)&quot;);
+}
+
+function takeOrder() {
+    console.log(&quot;다음 손님 주문 하세요~&quot;)
+}
+
+// sleep 코드가 3초 동안 시간을 점유하는
+// 코드이기 때문에 주문은 무조건 3초 뒤에만
+// 받을 수 있게 된다.
+// 동기 처리의 한계
+// sleep(cook , 3000);
+// takeOrder();
+</code></pre>
+<p><code>while(Date.now() &lt; delayUntil);</code>은 본문이 비어 있는 반복문이다. 3초가 될 때까지 현재 시각을 계속 확인만 한다(바쁜 대기, busy waiting). 이 3초 동안 JS는 다른 일을 아무것도 못 한다. 주문도 못 받고, 버튼 클릭도 처리 못 하고, 화면도 다시 그리지 못한다. 이 두 줄은 비교용으로 주석 처리해 두었다.</p>
+<h3 id="4-비동기로-바꾸기">4. 비동기로 바꾸기</h3>
+<pre><code class="language-js">// 비동기 처리
+// 코드를 만나는 순간 stack 영역에 올라가는 것이아닌 태스크 큐에 올라감
+setTimeout(cook , 3000);
+// 해당 함수부터 stack 영역에 올라가서 실행이 된다.
+takeOrder();
+takeOrder();
+takeOrder();
+takeOrder();
+takeOrder();
+takeOrder();
+</code></pre>
+<p><code>다음 손님 주문 하세요~</code>가 여섯 번 바로 찍히고, 3초 뒤에 <code>떡볶이 조리 완료!!(3초)</code>가 찍혔다.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>동기 <code>sleep(cook, 3000)</code></th>
+<th>비동기 <code>setTimeout(cook, 3000)</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>3초 동안 메인 흐름</td>
+<td><code>while</code>이 점유 (멈춤)</td>
+<td>다음 줄로 진행</td>
+</tr>
+<tr>
+<td>첫 주문 받는 시점</td>
+<td>3초 뒤</td>
+<td>즉시</td>
+</tr>
+<tr>
+<td>출력 순서</td>
+<td>조리 완료 → 주문</td>
+<td>주문 ×6 → 조리 완료</td>
+</tr>
+<tr>
+<td>화면 반응</td>
+<td>3초간 멈춤</td>
+<td>계속 반응</td>
+</tr>
+</tbody></table>
+<h3 id="5-이벤트-루프-누가-cook을-다시-불러주나">5. 이벤트 루프: 누가 cook을 다시 불러주나</h3>
+<p>JS 엔진은 싱글 스레드인데, 그렇다면 3초는 누가 세고 3초 뒤에 <code>cook</code>은 누가 실행할까. 실습 노트에 적은 CS 정리가 이 질문에 답한다.</p>
+<blockquote>
+<p><strong>태스크 큐(task queue)</strong> — 비동기 함수의 콜백 함수 or 이벤트 핸들러가 일시적으로 보관되는 영역<br><strong>이벤트 루프(event loop)</strong> — 콜 스택에 현재 실행 중인 실행 컨텍스트가 있는 지, 태스크 큐에 대기 중인 함수가 있는 지를 반복 확인한다. 콜 스택이 비어있고, 태스크 큐에 대기 중인 함수가 있다면 FIFO(선입선출) 방식으로 콜 스택으로 이동시킨다.</p>
+</blockquote>
+<p>시간을 세는 건 JS 엔진이 아니라 **브라우저(Web API)**다. 실습 주석에는 &quot;<code>setTimeout</code>을 만나는 순간 태스크 큐에 올라간다&quot;고 적었는데, 순서를 더 정확히 나누면 이렇다. 타이머는 먼저 브라우저에 맡겨지고, 3초가 지난 <strong>뒤에</strong> 콜백이 태스크 큐로 들어간다.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant CS as 콜 스택 (JS 엔진)
+    participant API as 브라우저 (타이머)
+    participant Q as 태스크 큐
+    participant EL as 이벤트 루프
+    CS-&gt;&gt;API: setTimeout(cook, 3000) — 타이머 맡김
+    Note over CS: 바로 다음 줄로
+    CS-&gt;&gt;CS: takeOrder() ×6 실행
+    Note over CS: 콜 스택 비어 있음
+    API-&gt;&gt;Q: 3초 경과 → cook을 큐에 넣음
+    EL-&gt;&gt;Q: 스택 비었나? 대기 함수 있나? 반복 확인
+    Q-&gt;&gt;CS: cook을 콜 스택으로 이동
+    CS-&gt;&gt;CS: cook() 실행 → &quot;떡볶이 조리 완료!!&quot;
+</code></pre>
+<p>이걸 보니 3번의 <code>sleep</code>이 왜 나쁜지도 설명된다. <code>while</code>이 콜 스택을 점유하고 있으면 이벤트 루프가 큐에서 아무것도 꺼낼 수 없다. 버튼을 눌러도 그 핸들러가 큐에서 기다리기만 한다.</p>
+<p>같은 이유로 <code>setTimeout</code>의 지연 시간은 **&quot;정확히 3초 뒤&quot;가 아니라 &quot;최소 3초 뒤&quot;**다. 3초가 됐을 때 콜 스택이 다른 코드로 바쁘면 그게 끝날 때까지 기다린다.</p>
+<pre><code class="language-js">// 예시 코드 (실습에 없음): 지연 시간이 최소값인 이유
+setTimeout(() =&gt; console.log(&#39;3초 뒤?&#39;), 3000);
+sleep(() =&gt; {}, 5000);   // 콜 스택을 5초간 점유
+// → &#39;3초 뒤?&#39;는 약 5초 뒤에 찍힌다
+</code></pre>
+<h2 id="결과-result">결과 (Result)</h2>
+<table>
+<thead>
+<tr>
+<th>비교</th>
+<th>동기 (<code>sleep</code>)</th>
+<th>비동기 (<code>setTimeout</code>)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>takeOrder()</code> 6번 완료 시점</td>
+<td>3초 이후</td>
+<td>즉시 (0초)</td>
+</tr>
+<tr>
+<td>3초 동안 다른 작업</td>
+<td>불가</td>
+<td>가능</td>
+</tr>
+</tbody></table>
+<ul>
+<li><code>setTimeout</code> 하나로 코드 순서와 출력 순서가 뒤집히는 걸 확인했다. 피자 5초, 치킨 3초, 카운트다운 4초가 섞인 출력 순서를 표로 다시 그려봤다.</li>
+<li>작은따옴표 안의 <code>${menuName}</code>이 치환되지 않는 실수를 찾았다.</li>
+<li>&quot;타이머는 브라우저가 세고, 콜백은 태스크 큐 → 이벤트 루프 → 콜 스택 순으로 돌아온다&quot;는 흐름을 다이어그램으로 정리했다.</li>
+</ul>
+<p>순서를 맞춰야 하는 비동기 작업이 여러 개 이어지면 어떻게 되는지는 6편에서 다룬다.</p>
+<h2 id="더-학습하면-좋은-개념">더 학습하면 좋은 개념</h2>
+<ul>
+<li><strong>마이크로태스크 큐 (Microtask Queue)</strong> — 6편의 Promise 콜백은 <code>setTimeout</code>의 태스크 큐와 다른 큐에 들어가고 더 먼저 실행된다. <code>setTimeout(0)</code>과 <code>Promise.resolve().then()</code>의 실행 순서가 다른 이유다.</li>
+<li><strong>콜 스택과 실행 컨텍스트</strong> — 이벤트 루프가 &quot;스택이 비었는지&quot; 보는 그 스택이다. 1편의 호이스팅도 같은 개념에서 출발한다.</li>
+<li><strong>Web Worker</strong> — JS에서 진짜 별도 스레드를 쓰는 방법. 계산이 무거워서 비동기로도 해결 안 되는 작업(이미지 처리 등)에 쓴다.</li>
+<li><strong>requestAnimationFrame</strong> — 화면 애니메이션에는 <code>setInterval</code> 대신 이걸 쓴다. 브라우저 렌더링 주기에 맞춰 실행된다.</li>
+</ul>
+<h2 id="참고-자료">참고 자료</h2>
+<ul>
+<li><a href="https://developer.mozilla.org/ko/docs/Web/API/Window/setTimeout">MDN - setTimeout()</a></li>
+<li><a href="https://developer.mozilla.org/ko/docs/Web/API/Window/setInterval">MDN - setInterval()</a></li>
+<li><a href="https://developer.mozilla.org/ko/docs/Web/API/Window/clearInterval">MDN - clearInterval()</a></li>
+<li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Execution_model">MDN - JavaScript 실행 모델 (Event loop)</a></li>
+<li><a href="https://developer.mozilla.org/ko/docs/Learn/JavaScript/Asynchronous/Introducing">MDN - 비동기 JavaScript 소개</a></li>
+<li><a href="https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Template_literals">MDN - 템플릿 리터럴</a></li>
+</ul>
+
+    </article>
+
+    <div class="post-edit-bar">
+      <a class="post-edit-link" href="../../../write.html?edit=2026-11-20-5%EC%B4%88-%EB%92%A4-%EB%A1%9C%EA%B7%B8%EA%B0%80-%EC%99%9C-%EB%A8%BC%EC%A0%80-%EC%95%88-%EC%B0%8D%ED%9E%90%EA%B9%8C-setTimeout%2C-%EB%8F%99%EA%B8%B0%EC%99%80-%EB%B9%84%EB%8F%99%EA%B8%B0%2C-%EC%9D%B4%EB%B2%A4%ED%8A%B8-%EB%A3%A8%ED%94%84.html">수정하기 →</a>
+    </div>
+
+    <nav class="post-nav">
+      <a class="post-nav-item " href="../../Study/Learned/2026-11-18-id%EA%B0%80-%EB%91%90-%EA%B0%9C%EB%A9%B4-%EB%88%84%EA%B0%80-%EC%9E%A1%ED%9E%90%EA%B9%8C-DOM-%EC%9A%94%EC%86%8C-%EC%B7%A8%EB%93%9D%EA%B3%BC-%EC%9D%B4%EB%B2%A4%ED%8A%B8-%ED%95%B8%EB%93%A4%EB%9F%AC-%EB%93%B1%EB%A1%9D-3%EA%B0%80%EC%A7%80.html">
+         <span class="post-nav-label">이전 글</span>
+         <span class="post-nav-title">id가 두 개면 누가 잡힐까: DOM 요소 취득과 이벤트 핸들러 등록 3가지</span>
+       </a>
+      <a class="post-nav-item is-next" href="../../Study/Learned/2026-11-20-%EC%BD%9C%EB%B0%B1-%EC%A7%80%EC%98%A5%EC%97%90%EC%84%9C-asyncawait%EA%B9%8C%EC%A7%80-%ED%8F%AC%EC%9D%B8%ED%8A%B8-%EC%A0%81%EB%A6%BD%EA%B3%BC-fetch%EB%A1%9C-%EB%B9%84%EA%B5%90%ED%95%9C-%EB%B9%84%EB%8F%99%EA%B8%B0-%EC%88%9C%EC%84%9C-%EB%A7%9E%EC%B6%94%EA%B8%B0.html">
+         <span class="post-nav-label">다음 글</span>
+         <span class="post-nav-title">콜백 지옥에서 async/await까지: 포인트 적립과 fetch로 비교한 비동기 순서 맞추기</span>
+       </a>
+    </nav>
+
+    </div>
+  </main>
+
+</div>
+
+<script src="../../../sidebar-motion.js"></script>
+<script type="module">
+  // 본문의 ```mermaid 코드 블록을 다이어그램으로 바꿔 그림 (mermaid를 쓴 글에만 포함됨)
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';
+  document.querySelectorAll('pre > code.language-mermaid').forEach(code => {
+    const div = document.createElement('div');
+    div.className = 'mermaid';
+    div.textContent = code.textContent;
+    code.parentElement.replaceWith(div);
+  });
+  mermaid.initialize({ startOnLoad: false });
+  mermaid.run();
+</script>
+</body>
+</html>
