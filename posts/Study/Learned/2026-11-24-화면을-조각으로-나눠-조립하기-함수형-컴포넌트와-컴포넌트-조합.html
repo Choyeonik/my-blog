@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>화면을 조각으로 나눠 조립하기: 함수형 컴포넌트와 컴포넌트 조합 — Portfolio Blog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600&family=Noto+Sans+KR:wght@300;400;500;700&family=EB+Garamond:ital@0;1&family=Cormorant+Garamond:ital,wght@0,300..700;1,300..700&family=Gowun+Batang&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../site.css">
+</head>
+<body>
+
+<div class="layout">
+<aside class="sidebar">
+
+    <div class="brand">Yeonn</div>
+
+    <section class="categories">
+      <ul class="category-list">
+        <li>
+          <a class="category-total" href="../../../index.html">
+            <span class="cat-name">Total</span>
+            <span class="count">52</span>
+          </a>
+          <ul class="category-sub">
+      <li>
+        <a href="../../../index.html?filter=Project"><span class="cat-name">Project</span> <span class="count">2</span></a>
+        
+      </li>
+      <li>
+        <a href="../../../index.html?filter=Study"><span class="cat-name">Study</span> <span class="count">25</span></a>
+        
+        <ul class="category-sub-nested">
+          
+            <li><a href="../../../index.html?filter=Learned">Learned <span class="count">25</span></a></li>
+          
+        </ul>
+      </li>
+      <li>
+        <a href="../../../index.html?filter=Photo"><span class="cat-name">Photo</span> <span class="count">25</span></a>
+        
+      </li><li><a href="../../../index.html?filter=about"><span class="cat-name">About</span></a></li></ul>
+        </li>
+      </ul>
+    </section>
+
+    <div class="sidebar-links">
+      <a href="../../../write.html" class="write-link">새 글 쓰기 →</a>
+      <a href="../../../settings.html" class="write-link">설정 →</a>
+    </div>
+
+  </aside>
+
+  <main class="post-page">
+
+    <!-- 검정 고정 프레임 + 링바인더: 홈 화면(.main)과 같은 디자인이 개별 글 페이지에도 이어지도록 함 -->
+    <div class="main-frame-top" aria-hidden="true"></div>
+    <div class="main-frame-bottom" aria-hidden="true"></div>
+    <div class="main-frame-right" aria-hidden="true"></div>
+    <div class="ring-strip" aria-hidden="true">
+      <span class="ring"></span>
+      <span class="ring"></span>
+      <span class="ring"></span>
+    </div>
+
+    <div class="page-inner">
+
+    <div class="main-topbar">
+      <section class="search-box">
+        <form action="../../../index.html" method="get">
+          <input type="text" name="q" placeholder="검색어를 입력하세요">
+          <button type="submit" aria-label="검색">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </button>
+        </form>
+      </section>
+    </div>
+
+    <div class="post-header">
+      <div class="card-tag">Learned</div>
+      <h1>화면을 조각으로 나눠 조립하기: 함수형 컴포넌트와 컴포넌트 조합</h1>
+      <p class="post-desc">12_React 실습 2편. JSX로 함수형 컴포넌트를 만들고 Header, NavBar, Main, Footer를 MainLayout 하나로 조합하며, 화면을 조각으로 나누는 방법과 CDN 방식의 한계를 정리했다.</p>
+      <div class="post-date">2026-11-24</div>
+    </div>
+
+    <article class="post-body">
+<h2 id="들어가며-situation">들어가며 (Situation)</h2>
+<p>12_React 강의 <code>02_component</code> 폴더의 나머지 실습이다.</p>
+<table>
+<thead>
+<tr>
+<th>편</th>
+<th>다룬 것</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1편</td>
+<td><code>createElement</code>, 가상 DOM, JSX, Fragment</td>
+</tr>
+<tr>
+<td><strong>2편 (이 글)</strong></td>
+<td><code>02_component/01_function-component.html</code>, <code>02_composition.html</code></td>
+</tr>
+<tr>
+<td>3편</td>
+<td><code>component-app</code> (Vite 프로젝트, 모듈 분리, React Router)</td>
+</tr>
+</tbody></table>
+<p>1편에서 JSX로 엘리먼트를 편하게 만드는 법을 익혔다. 이번에는 그 엘리먼트를 <strong>함수 단위로 묶고, 묶은 것끼리 조립해서</strong> 한 페이지를 만들었다.</p>
+<h2 id="문제-상황-task">문제 상황 (Task)</h2>
+<p>1편 마지막 코드는 <code>const element = (&lt;&gt;...&lt;/&gt;)</code>처럼 변수 하나에 화면 전체를 담았다. 페이지가 헤더, 내비게이션, 본문, 푸터로 커지면 이 변수 하나가 끝없이 길어진다. 헤더만 고치고 싶어도 전체를 뒤져야 하고, 같은 헤더를 다른 페이지에서 쓰려면 복사해야 한다.</p>
+<h2 id="해결-과정-action">해결 과정 (Action)</h2>
+<h3 id="1-jsx로-함수형-컴포넌트-만들기">1. JSX로 함수형 컴포넌트 만들기</h3>
+<p>1편의 <code>Helloworld</code> 컴포넌트는 <code>createElement</code>를 반환했다. 이제 JSX를 반환한다.</p>
+<pre><code class="language-jsx">// 함수형 컴포넌트의 특징
+// 1. 앞글자 대문자!
+// 2. retuen 엘리먼트!
+function Header() {
+    return (
+        &lt;&gt;
+            &lt;h1&gt;헤더입니다!!&lt;/h1&gt;
+            &lt;h3&gt;사이트 이름~~~&lt;/h3&gt;
+        &lt;/&gt;
+    );
+}
+
+ReactDOM.createRoot(document.getElementById(&#39;root&#39;))
+        // .render(React.createElement(Header));
+        // 함수형 컴포넌트를 쉽게 엘리먼트로 변환하는 문법
+        // 컴포넌트의 앞글자가 소문자면 컴포넌트로 인식하는 것이
+        // 아닌 단순 html 요소로 인식하게 된다.
+        .render(&lt;Header/&gt;);
+</code></pre>
+<p>주석 처리한 <code>React.createElement(Header)</code>와 <code>&lt;Header/&gt;</code>가 같은 코드다. 1편에서 본 것처럼 Babel이 <code>&lt;Header/&gt;</code>를 <code>createElement(Header)</code>로 바꿔 준다.</p>
+<p>1편에서는 대문자를 &quot;일반 함수와 구분하는 관례&quot;라고 적었는데, JSX에서는 실제 동작이 갈린다. Babel이 태그 이름의 첫 글자를 보고 변환 방식을 정하기 때문이다.</p>
+<pre><code class="language-mermaid">flowchart TD
+    A[&quot;JSX 태그&quot;] --&gt; B{&quot;첫 글자?&quot;}
+    B --&gt;|&quot;소문자 &amp;lt;header/&amp;gt;&quot;| C[&quot;createElement(&#39;header&#39;)&lt;br/&gt;문자열 → HTML 태그&quot;]
+    B --&gt;|&quot;대문자 &amp;lt;Header/&amp;gt;&quot;| D[&quot;createElement(Header)&lt;br/&gt;함수 참조 → 컴포넌트 호출&quot;]
+</code></pre>
+<p><code>&lt;header/&gt;</code>로 쓰면 우리가 만든 함수는 호출되지도 않고 빈 HTML <code>&lt;header&gt;</code> 태그가 생긴다. React 공식 문서도 &quot;컴포넌트 이름은 항상 대문자로 시작해야 한다&quot;고 명시한다(<a href="https://ko.react.dev/learn/your-first-component">React - 첫 번째 컴포넌트</a>).</p>
+<h3 id="2-화면을-조각으로-나누고-조립하기-composition">2. 화면을 조각으로 나누고 조립하기 (Composition)</h3>
+<p><code>02_composition.html</code>에서는 페이지를 네 조각으로 나눴다.</p>
+<pre><code class="language-jsx">function Header() {
+    return (
+        &lt;&gt;
+            &lt;h1&gt;헤더입니다!!&lt;/h1&gt;
+            &lt;h3&gt;사이트 이름~~~&lt;/h3&gt;
+        &lt;/&gt;
+    );
+}
+
+function NavBar() {
+    return (
+        &lt;&gt;
+            &lt;h3&gt;네비게이션 바 입니다!!!!!&lt;/h3&gt;
+        &lt;/&gt;
+    );
+}
+
+function Footer() {
+    return (
+        &lt;&gt;
+            &lt;h3&gt;푸터 입니다!!&lt;/h3&gt;
+        &lt;/&gt;
+    );
+}
+</code></pre>
+<p>본문 <code>Main</code>은 <code>user</code> 객체를 받아 1편에서 배운 중괄호 표현식으로 출력했다.</p>
+<pre><code class="language-jsx">const user = {
+    name : &quot;조평훈&quot;,
+    phone : &quot;010-1234-5678&quot;,   // 블로그용으로 번호 가림
+    age : 20,
+    gender : &#39;남&#39;
+};
+
+function Main() {
+    return (
+        &lt;&gt;
+            &lt;h3&gt;이름 : {user.name}&lt;/h3&gt;
+            &lt;h3&gt;전화번호 : {user.phone}&lt;/h3&gt;
+            &lt;h3&gt;나이 : {user.age}&lt;/h3&gt;
+            &lt;h3&gt;성별 : {user.gender}&lt;/h3&gt;
+        &lt;/&gt;
+    );
+}
+</code></pre>
+<p>그리고 이 넷을 <code>MainLayout</code> 하나로 조립했다.</p>
+<pre><code class="language-jsx">function MainLayout() {
+    return(
+        &lt;div style={{border : &#39;1px solid black&#39;, backgroundColor : &#39;red&#39;}}&gt;
+                &lt;Header/&gt;
+                &lt;NavBar/&gt;
+                &lt;Main/&gt;
+                &lt;Footer/&gt;
+        &lt;/div&gt;
+    );
+}
+
+ReactDOM.createRoot(document.getElementById(&#39;root&#39;))
+        .render(&lt;MainLayout/&gt;);
+</code></pre>
+<p><code>render</code>에는 <code>&lt;MainLayout/&gt;</code> 하나만 넘긴다. 나머지는 <code>MainLayout</code>이 알아서 그린다. 컴포넌트가 컴포넌트를 품는 트리 구조가 된다.</p>
+<pre><code class="language-mermaid">flowchart TD
+    R[&quot;#root&quot;] --&gt; L[&quot;MainLayout&lt;br/&gt;(div, 테두리·배경)&quot;]
+    L --&gt; H[&quot;Header&quot;]
+    L --&gt; N[&quot;NavBar&quot;]
+    L --&gt; M[&quot;Main&lt;br/&gt;(user 출력)&quot;]
+    L --&gt; F[&quot;Footer&quot;]
+</code></pre>
+<p>여기서 두 가지를 확인했다.</p>
+<p><strong>Fragment와 div의 쓰임 구분.</strong> 1편에서는 &quot;불필요한 div 대신 Fragment&quot;라고 정리했다. 이번에 조각 컴포넌트들은 전부 <code>&lt;&gt;&lt;/&gt;</code>로 감쌌지만, <code>MainLayout</code>만 <code>&lt;div&gt;</code>를 썼다. 여기서는 테두리와 배경색을 칠할 <strong>실제 영역이 필요</strong>했기 때문이다. 감싸는 목적이 문법뿐이면 Fragment, 스타일이나 레이아웃용 영역이 필요하면 <code>div</code>다.</p>
+<p><strong><code>style={{ }}</code> 이중 중괄호.</strong> 바깥 <code>{ }</code>는 1편의 &quot;JSX 안에 JS 표현식 넣기&quot;이고, 안쪽 <code>{ }</code>는 JS 객체 리터럴이다. React에서 <code>style</code> 속성은 문자열이 아니라 객체를 받는다. 그래서 CSS의 <code>background-color</code>도 JS 프로퍼티 이름 규칙에 맞춰 <code>backgroundColor</code>(camelCase)로 썼다(<a href="https://react.dev/reference/react-dom/components/common#applying-css-styles">React - Common components의 style</a>).</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>HTML</th>
+<th>JSX</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>클래스</td>
+<td><code>class=&quot;hi&quot;</code></td>
+<td><code>className=&quot;hi&quot;</code></td>
+</tr>
+<tr>
+<td>인라인 스타일</td>
+<td><code>style=&quot;background-color: red&quot;</code></td>
+<td><code>style={{backgroundColor: &#39;red&#39;}}</code></td>
+</tr>
+</tbody></table>
+<!-- TODO: Main이 바깥 전역 user를 직접 읽는 구조인데, 강의에서 props로 넘기는 방식도 다음 시간에 다룬다고 했는지? 다뤘다면 다음 편 예고로 한 줄 -->
+
+<h3 id="3-사소한-차이-script를-root-밖으로">3. 사소한 차이: script를 #root 밖으로</h3>
+<p><code>02_fragment.html</code>과 <code>01_function-component.html</code>에서는 <code>&lt;script type=&quot;text/babel&quot;&gt;</code>을 <code>&lt;div id=&quot;root&quot;&gt;</code> <strong>안에</strong> 넣어 두었다.</p>
+<pre><code class="language-html">&lt;div id=&quot;root&quot;&gt;
+    &lt;script type=&quot;text/babel&quot;&gt;
+        ...
+    &lt;/script&gt;
+&lt;/div&gt;
+</code></pre>
+<p><code>02_composition.html</code>에서는 <code>#root</code>를 비워 두고 script를 밖으로 뺐다.</p>
+<pre><code class="language-html">&lt;div id=&quot;root&quot;&gt;
+&lt;/div&gt;
+
+    &lt;script type=&quot;text/babel&quot;&gt;
+        ...
+    &lt;/script&gt;
+</code></pre>
+<p>둘 다 화면은 나온다. 하지만 <code>render</code>는 <code>#root</code>의 내용을 React가 관리하는 내용으로 채우는 함수다(<a href="https://react.dev/reference/react-dom/client/createRoot">React - createRoot</a>). <code>#root</code> 안에 다른 요소를 넣어 두면 그 요소는 React 관리 대상이 아닌데 같은 자리에 섞인다. 공식 문서 예시처럼 <code>#root</code>는 비워 두는 쪽이 맞다.</p>
+<h3 id="4-한계-한-파일-한-화면">4. 한계: 한 파일, 한 화면</h3>
+<p><code>02_composition.html</code>까지 오니 두 가지가 걸렸다.</p>
+<ul>
+<li>컴포넌트 다섯 개가 전부 <code>&lt;script type=&quot;text/babel&quot;&gt;</code> 한 블록 안에 있다. <code>Header</code>만 다른 페이지에서 쓰고 싶어도 파일로 떼어 낼 방법이 없다.</li>
+<li><code>render</code>에 넘긴 <code>MainLayout</code>이 항상 통째로 그려진다. 주소에 따라 본문만 바꾸는 식의 &quot;페이지&quot; 개념이 없다.</li>
+</ul>
+<p>1편 주석에 적어 둔 &quot;React 를 사용하는 방법 1. React 앱 생성&quot;이 이 둘을 해결하는 방법이었다. Vite로 만든 <code>component-app</code> 프로젝트에서 컴포넌트를 파일로 나누고 라우터로 페이지를 나눈 과정은 3편에 이어서 정리했다.</p>
+<h2 id="결과-result">결과 (Result)</h2>
+<table>
+<thead>
+<tr>
+<th>단계</th>
+<th>파일</th>
+<th>구조</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td><code>01_function-component.html</code></td>
+<td>컴포넌트 1개 (<code>Header</code>), <code>&lt;Header/&gt;</code>로 렌더링</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>02_composition.html</code></td>
+<td>컴포넌트 5개 (<code>Header</code>, <code>NavBar</code>, <code>Main</code>, <code>Footer</code> → <code>MainLayout</code>), <code>render</code>에는 1개만</td>
+</tr>
+</tbody></table>
+<ul>
+<li><code>render</code>에 넘기는 것은 <code>&lt;MainLayout/&gt;</code> 하나로 줄고, 화면 구성은 <code>MainLayout</code> 안의 네 줄(<code>&lt;Header/&gt;</code>, <code>&lt;NavBar/&gt;</code>, <code>&lt;Main/&gt;</code>, <code>&lt;Footer/&gt;</code>)만 보면 파악된다. 헤더를 고치려면 <code>Header</code> 함수만 열면 된다.</li>
+<li>컴포넌트 이름의 대문자가 관례가 아니라 Babel 변환 규칙이라는 걸 <code>createElement(Header)</code> 주석과 나란히 놓고 확인했다.</li>
+<li>Fragment(문법상 묶기)와 div(실제 영역 필요)를 언제 쓰는지 구분이 생겼다.</li>
+<li>반대로 한 파일·한 화면이라는 CDN 방식의 한계도 분명해졌다. 3편의 출발점이다.</li>
+</ul>
+<h2 id="더-학습하면-좋은-개념">더 학습하면 좋은 개념</h2>
+<ul>
+<li><strong>Props</strong> — 지금 <code>Main</code>은 바깥의 전역 <code>user</code>를 직접 읽는다. 부모가 자식에게 값을 넘기는 props를 쓰면 같은 <code>Main</code>에 다른 사용자를 넣어 재사용할 수 있다.</li>
+<li><strong>children prop</strong> — <code>MainLayout</code>처럼 감싸는 컴포넌트를 <code>&lt;Layout&gt;&lt;Main/&gt;&lt;/Layout&gt;</code> 형태로 만들 때 쓴다. 조합(composition)의 다음 단계다.</li>
+<li><strong>ES Modules (<code>import</code> / <code>export</code>)</strong> — 컴포넌트를 파일로 나누는 기반. 3편에서 바로 쓴다.</li>
+<li><strong>컴포넌트 순수성</strong> — 같은 입력이면 같은 JSX를 돌려줘야 한다는 React의 전제. 지금처럼 전역 <code>user</code>를 읽는 구조가 왜 위험해질 수 있는지와 연결된다.</li>
+</ul>
+<h2 id="참고-자료">참고 자료</h2>
+<ul>
+<li><a href="https://ko.react.dev/learn/your-first-component">React 공식 문서 - 첫 번째 컴포넌트</a></li>
+<li><a href="https://react.dev/reference/react-dom/components/common">React 공식 문서 - Common components (className, style)</a></li>
+<li><a href="https://react.dev/reference/react-dom/client/createRoot">React 공식 문서 - createRoot</a></li>
+<li><a href="https://react.dev/reference/react/Fragment">React 공식 문서 - Fragment</a></li>
+</ul>
+
+    </article>
+
+    <div class="post-edit-bar">
+      <a class="post-edit-link" href="../../../write.html?edit=2026-11-24-%ED%99%94%EB%A9%B4%EC%9D%84-%EC%A1%B0%EA%B0%81%EC%9C%BC%EB%A1%9C-%EB%82%98%EB%88%A0-%EC%A1%B0%EB%A6%BD%ED%95%98%EA%B8%B0-%ED%95%A8%EC%88%98%ED%98%95-%EC%BB%B4%ED%8F%AC%EB%84%8C%ED%8A%B8%EC%99%80-%EC%BB%B4%ED%8F%AC%EB%84%8C%ED%8A%B8-%EC%A1%B0%ED%95%A9.html">수정하기 →</a>
+    </div>
+
+    <nav class="post-nav">
+      <a class="post-nav-item " href="../../Study/Learned/2026-11-24-%EC%BB%B4%ED%8F%AC%EB%84%8C%ED%8A%B8%EA%B0%80-%ED%95%9C-%ED%99%94%EB%A9%B4%EC%97%90-%EB%8B%A4-%EB%9C%AC%EB%8B%A4-Vite-%EB%AA%A8%EB%93%88-%EB%B6%84%EB%A6%AC%EC%99%80-React-Router%EB%A1%9C-%ED%8E%98%EC%9D%B4%EC%A7%80-%EB%82%98%EB%88%84%EA%B8%B0.html">
+         <span class="post-nav-label">이전 글</span>
+         <span class="post-nav-title">컴포넌트가 한 화면에 다 뜬다: Vite 모듈 분리와 React Router로 페이지 나누기</span>
+       </a>
+      <a class="post-nav-item is-next" href="../../Study/Learned/2026-11-24-createElement%EB%A5%BC-%EB%A7%A4%EB%B2%88-%EC%93%B8-%EC%88%9C-%EC%97%86%EB%8B%A4-React-%EC%97%98%EB%A6%AC%EB%A8%BC%ED%8A%B8%2C-%EA%B0%80%EC%83%81-DOM%2C-%EA%B7%B8%EB%A6%AC%EA%B3%A0-JSX.html">
+         <span class="post-nav-label">다음 글</span>
+         <span class="post-nav-title">createElement를 매번 쓸 순 없다: React 엘리먼트, 가상 DOM, 그리고 JSX</span>
+       </a>
+    </nav>
+
+    </div>
+  </main>
+
+</div>
+
+<script src="../../../sidebar-motion.js"></script>
+<script type="module">
+  // 본문의 ```mermaid 코드 블록을 다이어그램으로 바꿔 그림 (mermaid를 쓴 글에만 포함됨)
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';
+  document.querySelectorAll('pre > code.language-mermaid').forEach(code => {
+    const div = document.createElement('div');
+    div.className = 'mermaid';
+    div.textContent = code.textContent;
+    code.parentElement.replaceWith(div);
+  });
+  mermaid.initialize({ startOnLoad: false });
+  mermaid.run();
+</script>
+</body>
+</html>

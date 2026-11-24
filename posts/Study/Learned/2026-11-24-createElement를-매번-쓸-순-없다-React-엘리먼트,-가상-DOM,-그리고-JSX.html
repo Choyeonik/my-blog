@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>createElement를 매번 쓸 순 없다: React 엘리먼트, 가상 DOM, 그리고 JSX — Portfolio Blog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600&family=Noto+Sans+KR:wght@300;400;500;700&family=EB+Garamond:ital@0;1&family=Cormorant+Garamond:ital,wght@0,300..700;1,300..700&family=Gowun+Batang&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../site.css">
+</head>
+<body>
+
+<div class="layout">
+<aside class="sidebar">
+
+    <div class="brand">Yeonn</div>
+
+    <section class="categories">
+      <ul class="category-list">
+        <li>
+          <a class="category-total" href="../../../index.html">
+            <span class="cat-name">Total</span>
+            <span class="count">52</span>
+          </a>
+          <ul class="category-sub">
+      <li>
+        <a href="../../../index.html?filter=Project"><span class="cat-name">Project</span> <span class="count">2</span></a>
+        
+      </li>
+      <li>
+        <a href="../../../index.html?filter=Study"><span class="cat-name">Study</span> <span class="count">25</span></a>
+        
+        <ul class="category-sub-nested">
+          
+            <li><a href="../../../index.html?filter=Learned">Learned <span class="count">25</span></a></li>
+          
+        </ul>
+      </li>
+      <li>
+        <a href="../../../index.html?filter=Photo"><span class="cat-name">Photo</span> <span class="count">25</span></a>
+        
+      </li><li><a href="../../../index.html?filter=about"><span class="cat-name">About</span></a></li></ul>
+        </li>
+      </ul>
+    </section>
+
+    <div class="sidebar-links">
+      <a href="../../../write.html" class="write-link">새 글 쓰기 →</a>
+      <a href="../../../settings.html" class="write-link">설정 →</a>
+    </div>
+
+  </aside>
+
+  <main class="post-page">
+
+    <!-- 검정 고정 프레임 + 링바인더: 홈 화면(.main)과 같은 디자인이 개별 글 페이지에도 이어지도록 함 -->
+    <div class="main-frame-top" aria-hidden="true"></div>
+    <div class="main-frame-bottom" aria-hidden="true"></div>
+    <div class="main-frame-right" aria-hidden="true"></div>
+    <div class="ring-strip" aria-hidden="true">
+      <span class="ring"></span>
+      <span class="ring"></span>
+      <span class="ring"></span>
+    </div>
+
+    <div class="page-inner">
+
+    <div class="main-topbar">
+      <section class="search-box">
+        <form action="../../../index.html" method="get">
+          <input type="text" name="q" placeholder="검색어를 입력하세요">
+          <button type="submit" aria-label="검색">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </button>
+        </form>
+      </section>
+    </div>
+
+    <div class="post-header">
+      <div class="card-tag">Learned</div>
+      <h1>createElement를 매번 쓸 순 없다: React 엘리먼트, 가상 DOM, 그리고 JSX</h1>
+      <p class="post-desc">12_React 실습 1편. CDN으로 React를 불러와 React.createElement로 첫 엘리먼트를 그리고, 같은 화면을 JSX와 Babel로 다시 쓴 뒤 Fragment로 여러 요소를 묶는 규칙까지 정리했다.</p>
+      <div class="post-date">2026-11-24</div>
+    </div>
+
+    <article class="post-body">
+<h2 id="들어가며-situation">들어가며 (Situation)</h2>
+<p>11_JavaScript를 끝내고 12_React 강의에 들어왔다. 첫 두 폴더를 두 편으로 나눴다.</p>
+<table>
+<thead>
+<tr>
+<th>편</th>
+<th>다룬 것</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>1편 (이 글)</strong></td>
+<td><code>01_intro/01_createElement.html</code>, <code>02_component.html</code>, <code>02_component/01 JSX/01_jsx-intro.html</code>, <code>02_fragment.html</code></td>
+</tr>
+<tr>
+<td>2편</td>
+<td><code>02_component/02_component/</code> 함수형 컴포넌트·조합</td>
+</tr>
+<tr>
+<td>3편</td>
+<td><code>component-app</code> (Vite 프로젝트, 모듈 분리, React Router)</td>
+</tr>
+</tbody></table>
+<p>이번 글은 빌드 도구 없이 HTML 파일 하나에 <code>&lt;script&gt;</code>로 React를 불러와서, 화면에 글자 하나를 띄우는 것부터 시작했다.</p>
+<h2 id="문제-상황-task">문제 상황 (Task)</h2>
+<p>지금까지는 DOM을 직접 만졌다. <code>document.getElementById</code>로 요소를 잡고 <code>innerHTML</code>이나 이벤트 핸들러를 붙였다. React는 이 일을 대신 해 주는 라이브러리인데, 그러려면 먼저 &quot;화면에 그릴 것&quot;을 React가 알아듣는 형태로 넘겨줘야 한다.</p>
+<p>그 형태가 <strong>엘리먼트</strong>다. 그런데 엘리먼트를 만드는 기본 API인 <code>React.createElement</code>는 요소 하나 만드는 데 인자가 세 개씩 들어간다. 요소가 수십 개인 화면을 이걸로 짤 수 있을까, 가 이번 실습의 질문이었다.</p>
+<h2 id="해결-과정-action">해결 과정 (Action)</h2>
+<h3 id="1-react를-불러오는-두-가지-방법">1. React를 불러오는 두 가지 방법</h3>
+<p>실습 파일 머리에 남긴 주석이다.</p>
+<pre><code class="language-html">&lt;!--
+    React 를 사용하는 방법은 크게 2가지가 있다.
+    1. React 앱 생성
+    2. 아래 script 태그처럼 사용할 라이브러리 임포트
+--&gt;
+&lt;script crossorigin src=&quot;https://unpkg.com/react@18.3.1/umd/react.development.js&quot;&gt;&lt;/script&gt;
+&lt;script crossorigin src=&quot;https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js&quot;&gt;&lt;/script&gt;
+</code></pre>
+<p>이번 글은 2번, CDN 방식이다. 파일 두 개를 불러오는 이유는 역할이 다르기 때문이다.</p>
+<table>
+<thead>
+<tr>
+<th>라이브러리</th>
+<th>전역 객체</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>react</code></td>
+<td><code>React</code></td>
+<td>엘리먼트·컴포넌트를 <strong>만든다</strong> (<code>createElement</code>)</td>
+</tr>
+<tr>
+<td><code>react-dom</code></td>
+<td><code>ReactDOM</code></td>
+<td>만든 것을 실제 브라우저 DOM에 <strong>그린다</strong> (<code>createRoot().render()</code>)</td>
+</tr>
+</tbody></table>
+<p>여기서 버전을 <code>18.3.1</code>로 고정한 데는 이유가 있다. 이 <code>umd/...js</code> 파일은 React 18까지만 제공되고, React 19부터는 UMD 빌드가 제거됐다(<a href="https://react.dev/blog/2024/04/25/react-19-upgrade-guide#umd-builds-removed">React 19 업그레이드 가이드</a>). 3편의 Vite 프로젝트가 React 19인 것과 대조된다.</p>
+<h3 id="2-createelement로-첫-엘리먼트-만들기">2. createElement로 첫 엘리먼트 만들기</h3>
+<pre><code class="language-js">/*
+    1번째 인자 : 만들려는 요소의 타입(ex) h1 , div , pre)
+    2번쨰 인자 : 요소의 프로퍼티를 표현
+    3번째 인자 : 자식 요소 표현
+*/
+const hiElement = React.createElement(&#39;h1&#39; , {className: &#39;hi&#39;} , &#39;helloworld!!&#39;);
+
+ReactDOM.createRoot(document.getElementById(&#39;root&#39;)).render(hiElement);
+</code></pre>
+<p>HTML로 치면 <code>&lt;h1 class=&quot;hi&quot;&gt;helloworld!!&lt;/h1&gt;</code> 한 줄이다. 두 번째 인자에서 <code>class</code>가 아니라 <code>className</code>인 게 눈에 띄었다. <code>class</code>는 JS 예약어라 DOM 프로퍼티 이름도 원래 <code>className</code>이고, React도 그걸 따른다.</p>
+<p><code>createElement</code>가 돌려주는 건 실제 DOM 노드가 아니다. 실습 주석에 이렇게 적었다.</p>
+<blockquote>
+<p>React 는 가상 돔(Virtual DOM) 이라는 개념을 가지고 있다. 메모리 상에 존재하는 DOM (코드 상으로 구현)</p>
+</blockquote>
+<p>즉 <code>hiElement</code>는 &quot;h1을, 이 속성으로, 이 자식을 넣어서 그려 달라&quot;는 설명이 담긴 평범한 JS 객체다. 실제 <code>&lt;h1&gt;</code> 태그는 <code>ReactDOM</code>이 <code>render</code>할 때 <code>#root</code> 안에 만들어진다.</p>
+<pre><code class="language-mermaid">flowchart LR
+    A[&quot;React.createElement(&#39;h1&#39;, ...)&quot;] --&gt; B[&quot;엘리먼트 객체&lt;br/&gt;(메모리 속 설명서)&quot;]
+    B --&gt; C[&quot;ReactDOM.createRoot(#root).render()&quot;]
+    C --&gt; D[&quot;실제 DOM에 &amp;lt;h1&amp;gt; 생성&quot;]
+</code></pre>
+<h3 id="3-엘리먼트를-돌려주는-함수--컴포넌트">3. 엘리먼트를 돌려주는 함수 = 컴포넌트</h3>
+<p>두 번째 파일에서는 같은 엘리먼트를 함수 안에 넣었다. 먼저 용어를 정리했다.</p>
+<blockquote>
+<ol>
+<li>엘리먼트 - 요소 노드, 어트리뷰트 노드, 텍스트 노드로 구성된다. <code>&lt;h1 class=&#39;test&#39;&gt;안녕!!&lt;/h1&gt;</code></li>
+<li>컴포넌트 - 엘리먼트를 반환하는 개념을 가진 화면의 구성 조각 단위, 엘리먼트들의 집합</li>
+</ol>
+</blockquote>
+<pre><code class="language-js">// 함수형 컴포넌트
+// -&gt; 함수 이름 앞글자 대문자 (암묵적 규칙)
+function Helloworld() {
+    return React.createElement(&#39;h1&#39; , {className: &#39;hi&#39;} , &#39;helloworld!!&#39;);
+}
+
+// render(엘리먼트);
+ReactDOM.createRoot(document.getElementById(&#39;root&#39;))
+.render(React.createElement(Helloworld));
+</code></pre>
+<p><code>render</code>에는 엘리먼트를 넘겨야 하니, 컴포넌트도 <code>createElement</code>의 첫 번째 인자로 넣어서 엘리먼트로 만들었다. 첫 인자가 <code>&#39;h1&#39;</code> 같은 <strong>문자열이면 HTML 태그</strong>, <strong>함수면 컴포넌트</strong>로 처리된다.</p>
+<p>이름을 대문자로 시작하는 이유를 주석에 &quot;일반 함수와 구분하기 위한 규칙&quot;이라고 적었는데, 2편에서 JSX를 쓰면 이게 단순한 관례가 아니라 실제로 동작을 가르는 규칙이 된다.</p>
+<p>그리고 이 파일에서 문제를 느꼈다.</p>
+<pre><code class="language-js">/*
+    요소를 만들때마다 createElement 로
+    만들게 되면 굉장히 복잡하고 힘들다.
+    JSX 문법
+*/
+</code></pre>
+<p><code>h1</code> 하나도 인자 세 개다. 자식이 여럿이면 세 번째 인자 자리에 <code>createElement</code>를 또 넣어야 하고, 중첩이 깊어질수록 괄호만 남는다. 아래는 <code>div</code> 안에 <code>h1</code>, <code>h3</code>를 넣는 경우다. (<strong>예시 코드</strong>)</p>
+<pre><code class="language-js">// 예시 코드: createElement로 중첩 구조 만들기
+React.createElement(&#39;div&#39;, null,
+    React.createElement(&#39;h1&#39;, null, user.name),
+    React.createElement(&#39;h3&#39;, null, user.phone)
+);
+</code></pre>
+<p>HTML로 세 줄이면 되는 걸 이렇게 써야 한다.</p>
+<h3 id="4-jsx-html처럼-쓰고-babel이-바꿔-준다">4. JSX: HTML처럼 쓰고 Babel이 바꿔 준다</h3>
+<p><code>02_component/01 JSX/01_jsx-intro.html</code>에서 JSX를 처음 썼다.</p>
+<pre><code class="language-html">&lt;!--
+    JSX (javaScript XML) 자바스크립트 문법을 XML 방식으로 작성할 수 있게
+    지원하는 문법 babel 은 jsx 를 js 로 변환해주는 트랜스파일링 툴이라고 보면 된다.
+--&gt;
+&lt;script crossorigin src=&quot;https://unpkg.com/@babel/standalone@8.1.3/babel.min.js&quot;&gt;&lt;/script&gt;
+</code></pre>
+<p>브라우저는 JSX를 모른다. <code>&lt;h1&gt;</code>을 JS 코드 한가운데 쓰면 문법 에러다. 그래서 중간에 <strong>Babel</strong>이 JSX를 <code>React.createElement(...)</code> 호출로 바꿔 준다. 쓰는 방법은 두 단계였다.</p>
+<blockquote>
+<ol>
+<li>바벨 관련 script 를 head 영역에 추가</li>
+<li>script 태그에 type 속성에 text/babel 값 추가</li>
+</ol>
+</blockquote>
+<p><code>type=&quot;text/babel&quot;</code>이면 브라우저는 이 스크립트를 직접 실행하지 않고 건너뛴다. 그걸 Babel standalone이 찾아서 변환한 뒤 실행한다.</p>
+<pre><code class="language-mermaid">flowchart LR
+    A[&quot;&amp;lt;script type=&#39;text/babel&#39;&amp;gt;&lt;br/&gt;JSX 코드&quot;] --&gt; B[&quot;Babel standalone&lt;br/&gt;(브라우저에서 변환)&quot;]
+    B --&gt; C[&quot;React.createElement(...)&lt;br/&gt;순수 JS&quot;]
+    C --&gt; D[&quot;ReactDOM.render → 실제 DOM&quot;]
+</code></pre>
+<pre><code class="language-jsx">function formatName(user) {
+    return `${user.lastName} ${user.firstName}` ;
+}
+
+const user = {
+    firstName : &#39;평훈&#39;,
+    lastName : &#39;조&#39;
+}
+
+//        const element = React.createElement(&#39;h1&#39; , {class:&#39;test&#39;} , &quot;안녕!&quot;);
+// jsx 내에서 중괄호를 활용하여 모든 js 표현식을 사용할 수 있다.
+const element = &lt;h1 class=&#39;test&#39;&gt;안녕!! {formatName(user)}&lt;/h1&gt;
+</code></pre>
+<p>주석 처리한 <code>createElement</code> 줄과 그 아래 JSX 줄이 같은 일을 한다. 비교하면 이렇다.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>createElement</th>
+<th>JSX</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>형태</td>
+<td><code>React.createElement(&#39;h1&#39;, {class:&#39;test&#39;}, &quot;안녕!&quot;)</code></td>
+<td><code>&lt;h1 class=&#39;test&#39;&gt;안녕!!&lt;/h1&gt;</code></td>
+</tr>
+<tr>
+<td>자식 중첩</td>
+<td>세 번째 인자에 <code>createElement</code> 재귀</td>
+<td>태그 안에 태그</td>
+</tr>
+<tr>
+<td>JS 값 넣기</td>
+<td>인자로 그대로 전달</td>
+<td><code>{ }</code> 안에 표현식</td>
+</tr>
+<tr>
+<td>브라우저 직접 실행</td>
+<td>가능</td>
+<td>불가 (Babel 변환 필요)</td>
+</tr>
+</tbody></table>
+<p><code>{formatName(user)}</code>처럼 중괄호 안에는 <strong>표현식</strong>이면 뭐든 들어간다. 함수 호출, 객체 프로퍼티, 템플릿 리터럴, 삼항 연산자 모두 된다. 반대로 <code>if</code>문이나 <code>for</code>문 같은 **문(statement)**은 값이 아니라서 들어갈 수 없다.</p>
+<p>한 가지 짚고 갈 것이 있다. 이 파일에서는 JSX에 <code>class=&#39;test&#39;</code>를 썼는데, React 공식 문서는 JSX 속성에 <code>className</code>을 쓰도록 안내한다(<a href="https://react.dev/reference/react-dom/components/common">React - Common components</a>). 개발 모드에서는 콘솔에 <code>Invalid DOM property &#39;class&#39;. Did you mean &#39;className&#39;?</code> 경고가 뜬다. 3번의 <code>createElement</code> 실습에서는 <code>className</code>을 썼으니, JSX에서도 맞춰 쓰는 게 맞다.</p>
+<!-- TODO: 실습 때 콘솔에서 class 경고를 직접 봤는지? 봤다면 한 줄 추가 -->
+
+<h3 id="5-최상위-요소는-하나-fragment">5. 최상위 요소는 하나: Fragment</h3>
+<p><code>02_fragment.html</code>은 JSX 규칙을 시행착오 순서대로 남겨 둔 파일이다. 이름과 전화번호를 <code>h1</code>, <code>h3</code>로 나란히 띄우려 했다.</p>
+<p><strong>첫 시도 — 문법 에러</strong></p>
+<pre><code class="language-jsx">// 1. 최상위 엘리먼트가 두 개 이상 (== 같은 레벨) 이면 문법 에러
+const element = (
+    &lt;h1&gt;{user.name}&lt;/h1&gt;
+    &lt;h3&gt;{user.phone}&lt;/h3&gt;
+);
+</code></pre>
+<p>4번의 변환 규칙을 떠올리면 이유가 보인다. JSX 한 덩어리는 <code>createElement</code> 호출 <strong>하나</strong>로 바뀐다. <code>h1</code>과 <code>h3</code>가 나란히 있으면 <code>createElement(...) createElement(...)</code>처럼 값 두 개가 연산자 없이 붙어 있는 꼴이 되고, JS 문법상 말이 안 된다. 함수가 값을 두 개 <code>return</code>할 수 없는 것과 같다.</p>
+<p><strong>두 번째 시도 — div로 감싸기</strong></p>
+<pre><code class="language-jsx">// 2. 최상위 엘리먼트 내부에 넣어서 하나의 돔 트리를 생성
+const element = (
+    &lt;div&gt;
+    &lt;h1&gt;{user.name}&lt;/h1&gt;
+    &lt;h3&gt;{user.phone}&lt;/h3&gt;
+    &lt;/div&gt;
+);
+</code></pre>
+<p>에러는 사라졌다. 하지만 주석에 남긴 대로,</p>
+<blockquote>
+<p>2번의 경우 div 를 최상위 요소로 하게 되면 불필요하게 div 라는 영역이 생기게 된다.</p>
+</blockquote>
+<p>감싸기 위해서만 존재하는 <code>div</code>가 실제 DOM에 남는다. CSS 레이아웃(flex, grid)에서 부모-자식 관계가 하나 더 끼어들어 스타일이 어긋날 수 있다.</p>
+<p><strong>최종 — Fragment <code>&lt;&gt;&lt;/&gt;</code></strong></p>
+<pre><code class="language-jsx">// 3. &lt;&gt;&lt;/&gt; (React.Fragment)
+const element = (
+    &lt;&gt;
+    &lt;h1&gt;{user.name}&lt;/h1&gt;
+    &lt;h3&gt;{user.phone}&lt;/h3&gt;
+    &lt;/&gt;
+);
+</code></pre>
+<p><code>&lt;&gt;&lt;/&gt;</code>는 <code>React.Fragment</code>의 축약 문법이다. JSX 문법상으로는 하나로 묶어 주지만 <strong>실제 DOM에는 아무것도 만들지 않는다</strong>(<a href="https://react.dev/reference/react/Fragment">React - Fragment</a>).</p>
+<table>
+<thead>
+<tr>
+<th>방식</th>
+<th>JSX 문법</th>
+<th>실제 DOM 결과</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>나란히 쓰기</td>
+<td>에러</td>
+<td>-</td>
+</tr>
+<tr>
+<td><code>&lt;div&gt;</code>로 감싸기</td>
+<td>통과</td>
+<td><code>div &gt; h1 + h3</code> (div가 남음)</td>
+</tr>
+<tr>
+<td><code>&lt;&gt;&lt;/&gt;</code> Fragment</td>
+<td>통과</td>
+<td><code>h1 + h3</code> (감싼 흔적 없음)</td>
+</tr>
+</tbody></table>
+<h2 id="결과-result">결과 (Result)</h2>
+<table>
+<thead>
+<tr>
+<th>비교</th>
+<th>createElement</th>
+<th>JSX</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>h1</code> 하나</td>
+<td><code>React.createElement(&#39;h1&#39; , {className: &#39;hi&#39;} , &#39;helloworld!!&#39;)</code></td>
+<td><code>&lt;h1 className=&quot;hi&quot;&gt;helloworld!!&lt;/h1&gt;</code></td>
+</tr>
+<tr>
+<td>자식 2개 묶기</td>
+<td><code>createElement</code> 3번 호출</td>
+<td>태그 4줄 (<code>&lt;&gt;</code>, <code>h1</code>, <code>h3</code>, <code>&lt;/&gt;</code>)</td>
+</tr>
+<tr>
+<td>준비물</td>
+<td><code>react</code>, <code>react-dom</code> 스크립트 2개</td>
+<td>+ <code>@babel/standalone</code> 1개, <code>type=&quot;text/babel&quot;</code></td>
+</tr>
+</tbody></table>
+<ul>
+<li><code>createElement</code>가 React의 실제 API이고, JSX는 그걸 HTML처럼 쓰게 해 주는 문법일 뿐이라는 걸 주석 처리한 코드와 나란히 놓고 확인했다.</li>
+<li>JSX 최상위 요소가 하나여야 하는 이유를 &quot;결국 함수 호출 하나로 바뀌기 때문&quot;으로 이해했다. 규칙을 외우는 것보다 변환 결과를 떠올리는 쪽이 오래 남는다.</li>
+<li>불필요한 <code>div</code> 대신 Fragment를 쓰면 DOM 구조를 깔끔하게 유지할 수 있다.</li>
+</ul>
+<p>남은 한계도 있다. Babel standalone은 페이지를 열 때마다 <strong>브라우저에서</strong> JSX를 변환한다. 그래서 학습용으로만 쓰고 실제 서비스에는 쓰지 않는다(<a href="https://babeljs.io/docs/babel-standalone">Babel - @babel/standalone</a>). 3편에서는 이걸 Vite 프로젝트로 옮긴다.</p>
+<!-- TODO: JSX로 바꾸고 나서 체감한 점이나, 처음 JSX 볼 때 헷갈렸던 부분이 있으면 한두 줄 -->
+
+<h2 id="더-학습하면-좋은-개념">더 학습하면 좋은 개념</h2>
+<ul>
+<li><strong>새 JSX 변환 (automatic runtime)</strong> — React 17부터 JSX가 <code>React.createElement</code> 대신 <code>react/jsx-runtime</code>의 <code>jsx()</code> 함수로 변환된다. 파일마다 <code>import React</code>를 안 써도 되는 이유다.</li>
+<li><strong>재조정 (Reconciliation)</strong> — 가상 DOM의 진짜 목적. 이전 엘리먼트 트리와 새 트리를 비교해 바뀐 부분만 실제 DOM에 반영하는 과정이다.</li>
+<li><strong>JSX의 key와 리스트 렌더링</strong> — 배열을 <code>map</code>으로 엘리먼트 여러 개로 바꿀 때 필요하다. 11_JavaScript에서 다룬 <code>map</code>이 그대로 이어진다.</li>
+<li><strong>표현식(expression)과 문(statement)의 차이</strong> — JSX 중괄호 안에 <code>if</code> 대신 삼항 연산자나 <code>&amp;&amp;</code>를 쓰는 이유가 여기 있다.</li>
+</ul>
+<h2 id="참고-자료">참고 자료</h2>
+<ul>
+<li><a href="https://react.dev/reference/react/createElement">React 공식 문서 - createElement</a></li>
+<li><a href="https://ko.react.dev/learn/writing-markup-with-jsx">React 공식 문서 - JSX로 마크업 작성하기</a></li>
+<li><a href="https://ko.react.dev/learn/javascript-in-jsx-with-curly-braces">React 공식 문서 - 중괄호가 있는 JSX 안에서 자바스크립트 사용하기</a></li>
+<li><a href="https://react.dev/reference/react/Fragment">React 공식 문서 - Fragment</a></li>
+<li><a href="https://react.dev/reference/react-dom/client/createRoot">React 공식 문서 - createRoot</a></li>
+<li><a href="https://react.dev/reference/react-dom/components/common">React 공식 문서 - Common components (className)</a></li>
+<li><a href="https://react.dev/blog/2024/04/25/react-19-upgrade-guide#umd-builds-removed">React 19 업그레이드 가이드 - UMD builds removed</a></li>
+<li><a href="https://babeljs.io/docs/babel-standalone">Babel 공식 문서 - @babel/standalone</a></li>
+</ul>
+
+    </article>
+
+    <div class="post-edit-bar">
+      <a class="post-edit-link" href="../../../write.html?edit=2026-11-24-createElement%EB%A5%BC-%EB%A7%A4%EB%B2%88-%EC%93%B8-%EC%88%9C-%EC%97%86%EB%8B%A4-React-%EC%97%98%EB%A6%AC%EB%A8%BC%ED%8A%B8%2C-%EA%B0%80%EC%83%81-DOM%2C-%EA%B7%B8%EB%A6%AC%EA%B3%A0-JSX.html">수정하기 →</a>
+    </div>
+
+    <nav class="post-nav">
+      <a class="post-nav-item " href="../../Study/Learned/2026-11-24-%ED%99%94%EB%A9%B4%EC%9D%84-%EC%A1%B0%EA%B0%81%EC%9C%BC%EB%A1%9C-%EB%82%98%EB%88%A0-%EC%A1%B0%EB%A6%BD%ED%95%98%EA%B8%B0-%ED%95%A8%EC%88%98%ED%98%95-%EC%BB%B4%ED%8F%AC%EB%84%8C%ED%8A%B8%EC%99%80-%EC%BB%B4%ED%8F%AC%EB%84%8C%ED%8A%B8-%EC%A1%B0%ED%95%A9.html">
+         <span class="post-nav-label">이전 글</span>
+         <span class="post-nav-title">화면을 조각으로 나눠 조립하기: 함수형 컴포넌트와 컴포넌트 조합</span>
+       </a>
+      <div class="post-nav-item is-next">
+         <span class="post-nav-label">다음 글</span>
+         <span class="post-nav-empty">없음</span>
+       </div>
+    </nav>
+
+    </div>
+  </main>
+
+</div>
+
+<script src="../../../sidebar-motion.js"></script>
+<script type="module">
+  // 본문의 ```mermaid 코드 블록을 다이어그램으로 바꿔 그림 (mermaid를 쓴 글에만 포함됨)
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';
+  document.querySelectorAll('pre > code.language-mermaid').forEach(code => {
+    const div = document.createElement('div');
+    div.className = 'mermaid';
+    div.textContent = code.textContent;
+    code.parentElement.replaceWith(div);
+  });
+  mermaid.initialize({ startOnLoad: false });
+  mermaid.run();
+</script>
+</body>
+</html>

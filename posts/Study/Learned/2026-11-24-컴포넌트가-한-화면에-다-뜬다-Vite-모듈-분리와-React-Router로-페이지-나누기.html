@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>컴포넌트가 한 화면에 다 뜬다: Vite 모듈 분리와 React Router로 페이지 나누기 — Portfolio Blog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600&family=Noto+Sans+KR:wght@300;400;500;700&family=EB+Garamond:ital@0;1&family=Cormorant+Garamond:ital,wght@0,300..700;1,300..700&family=Gowun+Batang&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../site.css">
+</head>
+<body>
+
+<div class="layout">
+<aside class="sidebar">
+
+    <div class="brand">Yeonn</div>
+
+    <section class="categories">
+      <ul class="category-list">
+        <li>
+          <a class="category-total" href="../../../index.html">
+            <span class="cat-name">Total</span>
+            <span class="count">52</span>
+          </a>
+          <ul class="category-sub">
+      <li>
+        <a href="../../../index.html?filter=Project"><span class="cat-name">Project</span> <span class="count">2</span></a>
+        
+      </li>
+      <li>
+        <a href="../../../index.html?filter=Study"><span class="cat-name">Study</span> <span class="count">25</span></a>
+        
+        <ul class="category-sub-nested">
+          
+            <li><a href="../../../index.html?filter=Learned">Learned <span class="count">25</span></a></li>
+          
+        </ul>
+      </li>
+      <li>
+        <a href="../../../index.html?filter=Photo"><span class="cat-name">Photo</span> <span class="count">25</span></a>
+        
+      </li><li><a href="../../../index.html?filter=about"><span class="cat-name">About</span></a></li></ul>
+        </li>
+      </ul>
+    </section>
+
+    <div class="sidebar-links">
+      <a href="../../../write.html" class="write-link">새 글 쓰기 →</a>
+      <a href="../../../settings.html" class="write-link">설정 →</a>
+    </div>
+
+  </aside>
+
+  <main class="post-page">
+
+    <!-- 검정 고정 프레임 + 링바인더: 홈 화면(.main)과 같은 디자인이 개별 글 페이지에도 이어지도록 함 -->
+    <div class="main-frame-top" aria-hidden="true"></div>
+    <div class="main-frame-bottom" aria-hidden="true"></div>
+    <div class="main-frame-right" aria-hidden="true"></div>
+    <div class="ring-strip" aria-hidden="true">
+      <span class="ring"></span>
+      <span class="ring"></span>
+      <span class="ring"></span>
+    </div>
+
+    <div class="page-inner">
+
+    <div class="main-topbar">
+      <section class="search-box">
+        <form action="../../../index.html" method="get">
+          <input type="text" name="q" placeholder="검색어를 입력하세요">
+          <button type="submit" aria-label="검색">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </button>
+        </form>
+      </section>
+    </div>
+
+    <div class="post-header">
+      <div class="card-tag">Learned</div>
+      <h1>컴포넌트가 한 화면에 다 뜬다: Vite 모듈 분리와 React Router로 페이지 나누기</h1>
+      <p class="post-desc">12_React 실습 3편. Vite로 만든 React 프로젝트에서 컴포넌트를 파일 단위로 나눠 import/export로 조립하고, react-router-dom의 Route, Outlet, NavLink로 메뉴를 누르면 본문만 바뀌는 레이아웃을 만들었다.</p>
+      <div class="post-date">2026-11-24</div>
+    </div>
+
+    <article class="post-body">
+<h2 id="들어가며-situation">들어가며 (Situation)</h2>
+<p>12_React 강의 <code>02_component/component-app</code> 실습이다.</p>
+<table>
+<thead>
+<tr>
+<th>편</th>
+<th>다룬 것</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1편</td>
+<td><code>createElement</code>, 가상 DOM, JSX, Fragment (CDN 방식)</td>
+</tr>
+<tr>
+<td>2편</td>
+<td>함수형 컴포넌트, 컴포넌트 조합 (CDN 방식)</td>
+</tr>
+<tr>
+<td><strong>3편 (이 글)</strong></td>
+<td><code>component-app</code> — Vite 프로젝트, 모듈 분리, React Router, CSS Module</td>
+</tr>
+</tbody></table>
+<p>2편 마지막에 CDN 방식의 한계 두 가지를 적었다. 컴포넌트를 파일로 나눌 수 없고, 주소에 따라 화면을 바꾸는 &quot;페이지&quot;가 없다. 이번 실습은 Vite로 React 프로젝트를 만들어 이 둘을 하나씩 해결했다.</p>
+<p>최종 폴더 구조는 이렇다.</p>
+<pre><code class="language-text">component-app/
+├─ index.html
+├─ package.json
+└─ src/
+   ├─ main.jsx
+   ├─ App.jsx
+   ├─ components/  Navbar.jsx, Navbar.module.css
+   ├─ layouts/     Layout.jsx, Layout.module.css
+   ├─ pages/       Main.jsx
+   └─ module/
+      ├─ 01_intro/   01_intro.jsx
+      └─ 02_module/  user.js, NameCard.jsx, AgeCard.jsx, EmailCard.jsx, UserInfo.jsx
+</code></pre>
+<h2 id="문제-상황-task">문제 상황 (Task)</h2>
+<p>프로젝트를 만든 직후 <code>App.jsx</code>는 Vite 템플릿(카운터 버튼, 로고)이었다. 여기에 실습 컴포넌트를 하나씩 붙여 나가야 했는데, 두 단계에서 문제가 생겼다.</p>
+<ol>
+<li><strong>파일 분리</strong>: 2편처럼 한 파일에 컴포넌트를 다 쓰면 금방 길어진다. 파일을 나누면 서로를 어떻게 불러오는가?</li>
+<li><strong>페이지 분리</strong>: 나눈 컴포넌트를 <code>App</code>에 넣으면 전부 한 화면에 동시에 뜬다. 실습 주석에 이렇게 적었다.</li>
+</ol>
+<blockquote>
+<p>현재 02_ module 폴더까지 진행했을 때, 사용자 화면에 우리가 만든 컴포넌트를 보여주기 위해서는 App 컴포넌트에 집어 넣어야 한다. 페이지 별로 보여야 하는 컴포넌트, 보이면 안되는 컴포넌트가 존재한다.</p>
+</blockquote>
+<h2 id="해결-과정-action">해결 과정 (Action)</h2>
+<h3 id="1-cdn에서-vite-프로젝트로">1. CDN에서 Vite 프로젝트로</h3>
+<p>먼저 무엇이 바뀌었는지 정리했다. <code>index.html</code>에는 <code>#root</code>와 모듈 스크립트 하나만 남는다.</p>
+<pre><code class="language-html">&lt;body&gt;
+  &lt;div id=&quot;root&quot;&gt;&lt;/div&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/src/main.jsx&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+</code></pre>
+<p>1편의 <code>ReactDOM.createRoot(...).render(...)</code>는 <code>main.jsx</code>로 옮겨 갔다. 전역 <code>ReactDOM</code> 대신 <code>import</code>로 가져온다.</p>
+<pre><code class="language-jsx">import { createRoot } from &#39;react-dom/client&#39;
+import App from &#39;./App.jsx&#39;
+
+createRoot(document.getElementById(&#39;root&#39;)).render(
+    &lt;App /&gt;
+)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>CDN + Babel standalone (1~2편)</th>
+<th>Vite 프로젝트 (3편)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>React 버전</td>
+<td>18.3.1 (UMD 파일은 18까지)</td>
+<td>19.x (<code>package.json</code>의 <code>^19.3.1</code>)</td>
+</tr>
+<tr>
+<td>불러오기</td>
+<td>전역 <code>React</code>, <code>ReactDOM</code></td>
+<td><code>import { createRoot } from &#39;react-dom/client&#39;</code></td>
+</tr>
+<tr>
+<td>JSX 변환 시점</td>
+<td>페이지 열 때마다 브라우저에서</td>
+<td>개발 서버·빌드 시점에 미리 (<code>@vitejs/plugin-react</code>)</td>
+</tr>
+<tr>
+<td>컴포넌트 위치</td>
+<td><code>&lt;script type=&quot;text/babel&quot;&gt;</code> 한 블록</td>
+<td>파일별 <code>export</code> / <code>import</code></td>
+</tr>
+<tr>
+<td>실행</td>
+<td>HTML 파일 열기</td>
+<td><code>npm run dev</code></td>
+</tr>
+</tbody></table>
+<p>템플릿의 <code>main.jsx</code>에는 <code>&lt;StrictMode&gt;</code>로 <code>&lt;App /&gt;</code>을 감싸는 코드와 <code>index.css</code> import가 있었는데, 실습 중에 지우고 <code>&lt;App /&gt;</code>만 남겼다. <code>App.css</code>, <code>index.css</code>, <code>src/assets</code> 폴더도 같이 정리했다.</p>
+<!-- TODO: StrictMode를 뺀 이유를 강의에서 설명했는지? (예: 개발 모드 이중 렌더링으로 콘솔 로그가 두 번 찍히는 게 헷갈려서 등) -->
+<!-- TODO: 프로젝트 생성 명령어 (npm create vite@latest component-app 등) 와 템플릿 선택(React / JavaScript)을 확인해 주세요 -->
+
+<h3 id="2-컴포넌트-하나--파일-하나">2. 컴포넌트 하나 = 파일 하나</h3>
+<p>첫 모듈은 <code>module/01_intro/01_intro.jsx</code>다.</p>
+<pre><code class="language-jsx">/*
+    .jsx 는 js xml 의 약자로서
+    단순 js 파일이 아닌 jsx 문법을 사용해서
+    컴포넌트들을 작성하는 파일임을 확실하게 나타낸다.
+*/
+
+function Hello() {
+    return &lt;h3&gt;HelloWorld~~~~~~~&lt;/h3&gt;
+}
+
+export default Hello;
+</code></pre>
+<p>2편의 컴포넌트와 다른 점은 마지막 줄 <code>export default Hello;</code> 하나다. 파일 바깥에서 쓰게 하려면 내보내야 한다. ES 모듈에서 파일은 각자 자기만의 스코프를 가지기 때문에, 내보내지 않은 함수는 다른 파일에서 보이지 않는다.</p>
+<h3 id="3-데이터와-화면-쪼개기-named-export와-default-export">3. 데이터와 화면 쪼개기: named export와 default export</h3>
+<p><code>module/02_module</code>에서는 한 사람의 정보를 이름·나이·이메일 카드 세 개로 나눴다. 데이터는 <code>user.js</code>로 따로 뺐다. JSX가 없으니 확장자도 <code>.js</code>다.</p>
+<pre><code class="language-js">export const user = {
+    name: &#39;홍길동&#39;,
+    age: 20,
+    email: &#39;hong@example.com&#39;,
+};
+</code></pre>
+<p>카드 컴포넌트들은 이 <code>user</code>를 불러다 쓴다.</p>
+<pre><code class="language-jsx">// NameCard.jsx
+import { user } from &quot;./user&quot;;
+
+export default function NameCard() {
+    return &lt;h1 style={{color : &#39;red&#39;}}&gt;{user.name}&lt;/h1&gt;
+}
+</code></pre>
+<pre><code class="language-jsx">// AgeCard.jsx
+/*
+    export default 는 {} 없이 이름으로
+    import 를 받을 수 있지만, 파일 당 1개로 제한이 된다.
+    export 는 {} 를 통해서 import 받을 수 있으며, 여러 개를 하나의 파일에서 내보낼 수 있다.
+*/
+
+import { user } from &quot;./user&quot;;
+
+export default function AgeCard() {
+    return &lt;h2 style={{color : &#39;orange&#39;}}&gt;{user.age}&lt;/h2&gt;
+}
+</code></pre>
+<p><code>user.js</code>는 <code>export const user</code>(named), 카드들은 <code>export default function</code>(default)으로 내보냈다. 그래서 불러오는 쪽 문법도 다르다.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>named export</th>
+<th>default export</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>내보내기</td>
+<td><code>export const user = {...}</code></td>
+<td><code>export default function NameCard() {...}</code></td>
+</tr>
+<tr>
+<td>불러오기</td>
+<td><code>import { user } from &quot;./user&quot;</code></td>
+<td><code>import NameCard from &quot;./NameCard&quot;</code></td>
+</tr>
+<tr>
+<td>중괄호</td>
+<td>필요</td>
+<td>없음</td>
+</tr>
+<tr>
+<td>이름</td>
+<td>내보낸 이름 그대로 (<code>as</code>로 바꿀 수 있음)</td>
+<td>불러올 때 아무 이름이나 가능</td>
+</tr>
+<tr>
+<td>파일당 개수</td>
+<td>여러 개</td>
+<td>1개</td>
+</tr>
+</tbody></table>
+<p>이 실습에서는 &quot;파일 하나에 컴포넌트 하나는 default, 여러 곳에서 공유하는 값은 named&quot;로 썼다. React 공식 문서도 두 방식을 섞어 쓰는 것을 예시로 보여 준다(<a href="https://ko.react.dev/learn/importing-and-exporting-components">React - 컴포넌트 import 및 export 하기</a>).</p>
+<p>세 카드는 <code>UserInfo</code>가 하나로 묶는다. 2편의 <code>MainLayout</code>과 같은 조합인데, 이번에는 조각들이 <strong>다른 파일</strong>에 있다.</p>
+<pre><code class="language-jsx">/*
+    Age , Name , Email 컴포넌트를 하나로
+    묶기 위한 상위 컴포넌트
+*/
+
+import NameCard from &quot;./NameCard&quot;;
+import AgeCard from &quot;./AgeCard&quot;;
+import EmailCard from &quot;./EmailCard&quot;;
+
+function UserInfo() {
+    return (
+        &lt;div style={ { width : 300 , border : &#39;1px solid black&#39;} }&gt;
+            &lt;NameCard/&gt;
+            &lt;AgeCard/&gt;
+            &lt;EmailCard/&gt;
+        &lt;/div&gt;
+    );
+}
+
+export default UserInfo;
+</code></pre>
+<p><code>style</code>의 <code>width : 300</code>처럼 숫자만 쓰면 React가 <code>px</code> 단위를 붙여 준다(<a href="https://react.dev/reference/react-dom/components/common#applying-css-styles">React - Common components의 style</a>).</p>
+<pre><code class="language-mermaid">flowchart LR
+    U[&quot;user.js&lt;br/&gt;export const user&quot;] --&gt;|&quot;import { user }&quot;| N[&quot;NameCard.jsx&quot;]
+    U --&gt;|&quot;import { user }&quot;| A[&quot;AgeCard.jsx&quot;]
+    U --&gt;|&quot;import { user }&quot;| E[&quot;EmailCard.jsx&quot;]
+    N --&gt;|&quot;import NameCard&quot;| I[&quot;UserInfo.jsx&quot;]
+    A --&gt;|&quot;import AgeCard&quot;| I
+    E --&gt;|&quot;import EmailCard&quot;| I
+</code></pre>
+<h3 id="4-첫-시도-app에-다-넣기">4. 첫 시도: App에 다 넣기</h3>
+<p>만든 컴포넌트를 화면에 띄우려고 <code>App</code>에 둘 다 넣었다. 지금은 주석으로 남아 있는 코드다.</p>
+<pre><code class="language-jsx">import Hello from &quot;./module/01_intro/01_intro&quot;
+import UserInfo from &quot;./module/02_module/UserInfo&quot;
+
+function App() {
+  return (
+    // &lt;&gt;
+    //   &lt;Hello/&gt;
+    //   &lt;UserInfo/&gt;
+    // &lt;/&gt;
+    ...
+  )
+}
+</code></pre>
+<p>화면에는 <code>Hello</code>와 <code>UserInfo</code>가 위아래로 같이 뜬다. 실습이 쌓일수록 <code>App</code> 안의 컴포넌트가 늘어나고, 전부 한 화면에 쌓인다. &quot;프로젝트 생성&quot; 실습을 보고 싶을 때는 <code>Hello</code>만, &quot;모듈&quot; 실습을 볼 때는 <code>UserInfo</code>만 보이게 하고 싶었다.</p>
+<p><code>App.jsx</code> 위에 남긴 주석도 이 단계에서 쓴 것이다.</p>
+<blockquote>
+<p>React 에서는 import/export 가 굉장히 중요하다. 만약 import 를 했는데 실제로 사용하지 않으면 오류가 발생할수 있기 때문에 오류 발생 시 첫 번째로 확인하면 좋은 것은 import 구문이다.</p>
+</blockquote>
+<p>import 구문부터 확인하라는 건 맞는 말인데, 한 군데는 바로잡아 둔다. 불러놓고 <strong>안 쓰는</strong> import는 실행 오류가 아니다. 이 프로젝트에 설정된 oxlint(<code>npm run lint</code>) 같은 린터가 경고를 띄울 뿐이다. 화면이 하얗게 나오는 실제 오류는 주로 이런 경우에 난다.</p>
+<table>
+<thead>
+<tr>
+<th>실수</th>
+<th>결과</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>경로 오타 <code>import Hello from &quot;./module/01_intro/intro&quot;</code></td>
+<td>Vite가 파일을 못 찾아 에러 화면</td>
+</tr>
+<tr>
+<td>default를 named로 불러옴 <code>import { NameCard } from &quot;./NameCard&quot;</code></td>
+<td>해당 이름의 export가 없다는 에러</td>
+</tr>
+<tr>
+<td>named를 default로 불러옴 <code>import user from &quot;./user&quot;</code></td>
+<td>default export가 없다는 에러</td>
+</tr>
+<tr>
+<td>불러놓고 안 씀</td>
+<td>실행은 정상, 린트 경고</td>
+</tr>
+</tbody></table>
+<!-- TODO: 실제로 import 때문에 오류를 겪었는지? 겪었다면 어떤 에러 메시지였는지 -->
+
+<h3 id="5-react-router-주소마다-다른-컴포넌트">5. React Router: 주소마다 다른 컴포넌트</h3>
+<p>해결책은 <strong>라우팅</strong>이었다. 실습 주석의 정의다.</p>
+<blockquote>
+<p>라우팅 : 요청한 URL 주소에 따라 보여줄 컴포넌트를 정의하는 것이다.</p>
+</blockquote>
+<p><code>react-router-dom</code>을 설치했다 (<code>package.json</code> 의존성에 <code>&quot;react-router-dom&quot;: &quot;^7.18.6&quot;</code>이 추가됐다). 그리고 <code>App</code>을 이렇게 바꿨다.</p>
+<pre><code class="language-jsx">import { BrowserRouter, Routes , Route} from &#39;react-router-dom&#39;
+import Layout from &quot;./layouts/Layout&quot;;
+import Main from &quot;./pages/Main&quot;;
+
+function App() {
+  return (
+    &lt;BrowserRouter&gt;
+      &lt;Routes&gt;
+        &lt;Route path=&quot;/&quot; element={&lt;Layout/&gt;}&gt;
+          &lt;Route index element = {&lt;Main/&gt;}/&gt;
+          &lt;Route path = &quot;vite/intro&quot; element = {&lt;Hello/&gt;}/&gt;
+          &lt;Route path = &quot;vite/module&quot; element = {&lt;UserInfo/&gt;}/&gt;
+        &lt;/Route&gt;
+      &lt;/Routes&gt;
+    &lt;/BrowserRouter&gt;
+  )
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>컴포넌트</th>
+<th>역할</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>BrowserRouter</code></td>
+<td>라우팅을 쓸 영역 전체를 감싸는 최상위. 브라우저 주소창(History API)과 연결한다</td>
+</tr>
+<tr>
+<td><code>Routes</code></td>
+<td><code>Route</code>들을 묶고, 현재 주소와 가장 잘 맞는 하나를 고른다</td>
+</tr>
+<tr>
+<td><code>Route</code></td>
+<td><code>path</code>(주소)와 <code>element</code>(보여줄 컴포넌트)를 연결한다</td>
+</tr>
+</tbody></table>
+<p>여기서 <code>Route</code>가 <code>Route</code>를 품고 있는 게 핵심이다. 바깥 <code>Route path=&quot;/&quot;</code>의 <code>element</code>는 <code>Layout</code>이고, 안쪽 세 <code>Route</code>는 그 <strong>자식 라우트</strong>다.</p>
+<ul>
+<li>자식의 <code>path</code>는 <code>&quot;vite/intro&quot;</code>처럼 앞에 <code>/</code>가 없다. 부모 경로 <code>/</code> 뒤에 이어 붙는 상대 경로라 실제 주소는 <code>/vite/intro</code>가 된다.</li>
+<li><code>index</code>는 <code>path</code> 대신 쓰는 속성이다. 부모 주소(<code>/</code>) 그 자체로 들어왔을 때 보여 줄 기본 자식이다(<a href="https://reactrouter.com/start/declarative/routing">React Router - Routing</a>).</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>주소</th>
+<th>바깥 (항상)</th>
+<th>안쪽 (Outlet 자리)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>/</code></td>
+<td><code>Layout</code></td>
+<td><code>Main</code> (index)</td>
+</tr>
+<tr>
+<td><code>/vite/intro</code></td>
+<td><code>Layout</code></td>
+<td><code>Hello</code></td>
+</tr>
+<tr>
+<td><code>/vite/module</code></td>
+<td><code>Layout</code></td>
+<td><code>UserInfo</code></td>
+</tr>
+</tbody></table>
+<h3 id="6-layout과-outlet-메뉴는-그대로-본문만-교체">6. Layout과 Outlet: 메뉴는 그대로, 본문만 교체</h3>
+<p>자식 라우트의 컴포넌트가 어디에 그려질지는 부모 <code>Layout</code>이 정한다.</p>
+<pre><code class="language-jsx">import { Outlet } from &#39;react-router-dom&#39;;
+import Navbar from &#39;../components/Navbar&#39;;
+import styles from &#39;./Layout.module.css&#39;;
+
+/*
+    Outlet
+    현재 주소와 일치하는 하위 Route의 컴포넌트가 이 위치에 렌더링 된다.
+    메뉴를 클릭하면 Navbar는 그대로 있고 Outlet 부분만 바뀐다.
+*/
+function Layout() {
+    return (
+        &lt;div className={styles.layout}&gt;
+            &lt;Navbar/&gt;
+            &lt;main className={styles.content}&gt;
+                {/* 
+                JSX 내부의 주석
+                Outlet 엘리먼트는 경로(Path) 에 따라서
+                다른 컴포넌트로 대체되는 엘리먼트이다. 
+                */}                
+                &lt;Outlet/&gt;
+            &lt;/main&gt;
+        &lt;/div&gt;
+    );
+}
+</code></pre>
+<p>2편의 <code>MainLayout</code>은 <code>&lt;Header/&gt;&lt;NavBar/&gt;&lt;Main/&gt;&lt;Footer/&gt;</code>가 고정이었다. 여기서는 <code>Navbar</code> 자리는 고정이고, <code>&lt;Outlet/&gt;</code> 자리에 들어갈 컴포넌트를 주소가 정한다. 페이지마다 메뉴를 복붙할 필요가 없다.</p>
+<p>JSX 안에서 주석을 다는 방법도 여기서 처음 썼다. <code>//</code>나 <code>&lt;!-- --&gt;</code>는 JSX 태그 사이에서 텍스트로 취급되거나 문법 에러가 나므로, 1편에서 배운 중괄호 표현식 안에 JS 주석을 넣는 <code>{/* */}</code> 형태를 쓴다.</p>
+<h3 id="7-navlink-새로고침-없이-주소-바꾸기">7. NavLink: 새로고침 없이 주소 바꾸기</h3>
+<p>메뉴는 <code>Navbar</code>가 그린다.</p>
+<pre><code class="language-jsx">import { NavLink } from &#39;react-router-dom&#39;;
+import styles from &#39;./Navbar.module.css&#39;;
+
+/*
+    Link / NavLink
+    &lt;a href&gt;는 페이지 전체를 새로 불러오지만, Link는 새로고침 없이 주소만 바꿔 컴포넌트를 교체한다.
+        &lt;Link to=&quot;/props&quot;&gt;props&lt;/Link&gt;
+
+    NavLink는 Link와 같고, 현재 주소와 일치하면 isActive가 true가 되어 스타일을 바꿀 수 있다.
+*/
+const activeStyle = ({isActive}) =&gt; isActive ? {backgroundColor: &#39;orangered&#39;, color: &#39;white&#39;} : undefined;
+
+function Navbar() {
+    return (
+        &lt;nav className={styles.nav}&gt;
+            &lt;h2&gt;&lt;NavLink to=&quot;/&quot;&gt;React 챕터&lt;/NavLink&gt;&lt;/h2&gt;
+
+            &lt;h4&gt;01. Vite&lt;/h4&gt;
+            &lt;NavLink to=&quot;/vite/intro&quot; style={activeStyle}&gt;프로젝트 생성&lt;/NavLink&gt;
+            &lt;NavLink to=&quot;/vite/module&quot; style={activeStyle}&gt;모듈&lt;/NavLink&gt;
+        &lt;/nav&gt;
+    );
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>&lt;a href&gt;</code></th>
+<th><code>&lt;Link to&gt;</code></th>
+<th><code>&lt;NavLink to&gt;</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>클릭 시</td>
+<td>서버에 새로 요청, 페이지 전체 새로고침</td>
+<td>주소만 바꾸고 해당 컴포넌트만 교체</td>
+<td><code>Link</code>와 동일</td>
+</tr>
+<tr>
+<td>상태 유지</td>
+<td>초기화됨</td>
+<td>유지됨</td>
+<td>유지됨</td>
+</tr>
+<tr>
+<td>현재 메뉴 표시</td>
+<td>직접 구현</td>
+<td>직접 구현</td>
+<td><code>isActive</code>로 바로 가능</td>
+</tr>
+</tbody></table>
+<p><code>style</code>에 객체가 아니라 <strong>함수</strong>를 넘긴 게 2편과 다른 점이다. <code>NavLink</code>는 <code>style</code>·<code>className</code>에 함수를 받으면 <code>{ isActive }</code>를 인자로 호출해 준다(<a href="https://reactrouter.com/api/components/NavLink">React Router - NavLink</a>). 그래서 현재 주소의 메뉴만 주황 배경에 흰 글씨가 된다. 아닐 때 <code>undefined</code>를 돌려주면 스타일을 안 붙인다.</p>
+<p>메뉴 클릭부터 화면이 바뀌기까지의 흐름을 정리하면 이렇다.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant U as 사용자
+    participant N as NavLink
+    participant R as BrowserRouter / Routes
+    participant L as Layout
+    U-&gt;&gt;N: &quot;모듈&quot; 클릭
+    N-&gt;&gt;R: 주소를 /vite/module 로 변경 (새로고침 없음)
+    R-&gt;&gt;R: 자식 Route 중 path=&quot;vite/module&quot; 매칭
+    R-&gt;&gt;L: Layout 유지, Outlet에 UserInfo 전달
+    L--&gt;&gt;U: Navbar 그대로, 본문만 UserInfo로 교체
+    N--&gt;&gt;U: &quot;모듈&quot; 메뉴 isActive → 주황 배경
+</code></pre>
+<h3 id="8-css-module-클래스-이름-충돌-막기">8. CSS Module: 클래스 이름 충돌 막기</h3>
+<p><code>Navbar</code>와 <code>Layout</code>은 CSS를 <code>styles</code>라는 객체로 불러와 <code>className={styles.nav}</code>처럼 썼다.</p>
+<pre><code class="language-jsx">/*
+    CSS Module
+    파일명을 &#39;이름.module.css&#39;로 작성하고 객체로 import 해서 className에 넣는다.
+    클래스명이 고유한 이름으로 바뀌어(Navbar-module__nav__xxxxx) 다른 컴포넌트와 충돌하지 않는다.
+    (일반 CSS는 import &#39;./style.css&#39;; 처럼 가져오며 페이지 전체에 적용된다.)
+*/
+import styles from &#39;./Navbar.module.css&#39;;
+</code></pre>
+<p>일반 CSS는 어느 파일에서 import해도 페이지 전체에 적용된다. <code>Navbar</code>에서 <code>.nav</code>를 정의하고 다른 컴포넌트에서도 <code>.nav</code>를 정의하면 서로 덮어쓴다. 파일 이름이 <code>.module.css</code>로 끝나면 Vite가 CSS Module로 처리해 클래스 이름을 파일마다 고유하게 바꿔 준다(<a href="https://vite.dev/guide/features#css-modules">Vite - CSS Modules</a>).</p>
+<p>다만 지금 <code>Navbar.module.css</code>, <code>Layout.module.css</code>는 <strong>빈 파일</strong>이다. <code>styles.nav</code>, <code>styles.layout</code>, <code>styles.content</code>에 해당하는 클래스가 정의되지 않았으니 <code>className</code>에는 <code>undefined</code>가 들어가고, 화면에 적용되는 스타일은 없다. 지금 보이는 스타일은 <code>NavLink</code>의 인라인 <code>activeStyle</code>뿐이다.</p>
+<!-- TODO: module.css에 스타일을 채우는 건 다음 실습에서 하는지? 채웠다면 코드를 받아서 이 절을 보강 -->
+
+<h2 id="결과-result">결과 (Result)</h2>
+<table>
+<thead>
+<tr>
+<th>비교</th>
+<th>처음 (템플릿 + <code>&lt;Hello/&gt;&lt;UserInfo/&gt;</code>)</th>
+<th>최종 (라우터)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>화면 구성</td>
+<td>모든 실습 컴포넌트가 한 화면에 쌓임</td>
+<td>주소 3개(<code>/</code>, <code>/vite/intro</code>, <code>/vite/module</code>)마다 본문 1개씩</td>
+</tr>
+<tr>
+<td>메뉴</td>
+<td>없음</td>
+<td><code>Navbar</code>에 <code>NavLink</code> 3개, 현재 메뉴 강조</td>
+</tr>
+<tr>
+<td>공통 영역</td>
+<td>-</td>
+<td><code>Layout</code> 1개를 모든 페이지가 공유 (<code>Outlet</code>)</td>
+</tr>
+<tr>
+<td>컴포넌트 파일</td>
+<td><code>App.jsx</code> 1개</td>
+<td>9개 (<code>App</code>, <code>Layout</code>, <code>Navbar</code>, <code>Main</code>, <code>Hello</code>, <code>UserInfo</code>, 카드 3개) + <code>user.js</code></td>
+</tr>
+<tr>
+<td>실습 추가 방법</td>
+<td><code>App</code> 안에 태그 추가</td>
+<td>컴포넌트 파일 1개 + <code>Route</code> 1줄 + <code>NavLink</code> 1줄</td>
+</tr>
+</tbody></table>
+<ul>
+<li><code>user.js</code> 하나를 카드 세 개가 import해서 쓰니, 이름을 바꾸려면 <code>user.js</code> 한 군데만 고치면 된다.</li>
+<li>2편의 &quot;조각을 조립한다&quot;를 파일 단위로 확장했고, 거기에 &quot;주소에 따라 조각을 바꿔 끼운다&quot;를 더했다.</li>
+<li>다음 실습이 늘어나도 <code>module/</code> 아래에 폴더를 만들고 <code>Route</code>와 <code>NavLink</code>를 한 줄씩 추가하면 되는 구조가 됐다.</li>
+</ul>
+<!-- TODO: npm run dev로 띄워서 메뉴 클릭 시 새로고침 없이 바뀌는 것을 확인했는지? 확인했다면 한 줄 추가 -->
+
+<h2 id="더-학습하면-좋은-개념">더 학습하면 좋은 개념</h2>
+<ul>
+<li><strong>Props</strong> — 지금 카드들은 <code>user.js</code>의 같은 <code>user</code>만 보여 줄 수 있다. 부모가 값을 넘기는 props를 쓰면 <code>&lt;NameCard name=&quot;...&quot;/&gt;</code>처럼 다른 사람 정보도 같은 컴포넌트로 그릴 수 있다. <code>Navbar</code> 주석의 <code>&lt;Link to=&quot;/props&quot;&gt;</code>가 이 다음 실습으로 보인다.</li>
+<li><strong>SPA와 History API</strong> — <code>Link</code>가 새로고침 없이 주소를 바꾸는 원리는 브라우저의 <code>history.pushState</code>다. 배포할 때 새로고침하면 404가 나는 문제(서버 fallback 설정)도 여기서 나온다.</li>
+<li><strong><code>useParams</code>, <code>useNavigate</code></strong> — <code>/user/3</code>처럼 주소에 값을 담거나, 버튼 클릭 후 코드로 페이지를 옮길 때 쓰는 React Router 훅.</li>
+<li><strong>react-router v7과 <code>react-router-dom</code></strong> — v7부터는 <code>react-router</code> 패키지 하나로 합쳐졌고, <code>react-router-dom</code>은 호환용으로 같은 내용을 다시 내보낸다. 새 프로젝트에서는 <code>react-router</code>에서 import하는 쪽을 권장한다.</li>
+<li><strong>번들러와 HMR</strong> — Vite가 개발 중에는 번들 없이 ES 모듈을 그대로 주고, 저장하면 바뀐 모듈만 교체하는 방식. CDN 방식보다 빠른 이유다.</li>
+</ul>
+<h2 id="참고-자료">참고 자료</h2>
+<ul>
+<li><a href="https://vite.dev/guide/">Vite 공식 문서 - 시작하기</a></li>
+<li><a href="https://vite.dev/guide/features#css-modules">Vite 공식 문서 - CSS Modules</a></li>
+<li><a href="https://ko.react.dev/learn/importing-and-exporting-components">React 공식 문서 - 컴포넌트 import 및 export 하기</a></li>
+<li><a href="https://react.dev/reference/react-dom/components/common#applying-css-styles">React 공식 문서 - Common components (style)</a></li>
+<li><a href="https://react.dev/reference/react-dom/client/createRoot">React 공식 문서 - createRoot</a></li>
+<li><a href="https://reactrouter.com/start/declarative/routing">React Router 공식 문서 - Routing (Declarative)</a></li>
+<li><a href="https://reactrouter.com/api/components/NavLink">React Router 공식 문서 - NavLink</a></li>
+<li><a href="https://reactrouter.com/api/components/Outlet">React Router 공식 문서 - Outlet</a></li>
+<li><a href="https://reactrouter.com/upgrading/v6">React Router 공식 문서 - Upgrading from v6</a></li>
+<li><a href="https://developer.mozilla.org/ko/docs/Web/JavaScript/Guide/Modules">MDN - JavaScript 모듈</a></li>
+</ul>
+
+    </article>
+
+    <div class="post-edit-bar">
+      <a class="post-edit-link" href="../../../write.html?edit=2026-11-24-%EC%BB%B4%ED%8F%AC%EB%84%8C%ED%8A%B8%EA%B0%80-%ED%95%9C-%ED%99%94%EB%A9%B4%EC%97%90-%EB%8B%A4-%EB%9C%AC%EB%8B%A4-Vite-%EB%AA%A8%EB%93%88-%EB%B6%84%EB%A6%AC%EC%99%80-React-Router%EB%A1%9C-%ED%8E%98%EC%9D%B4%EC%A7%80-%EB%82%98%EB%88%84%EA%B8%B0.html">수정하기 →</a>
+    </div>
+
+    <nav class="post-nav">
+      <a class="post-nav-item " href="../../Study/Learned/2026-11-20-%EC%BD%9C%EB%B0%B1-%EC%A7%80%EC%98%A5%EC%97%90%EC%84%9C-asyncawait%EA%B9%8C%EC%A7%80-%ED%8F%AC%EC%9D%B8%ED%8A%B8-%EC%A0%81%EB%A6%BD%EA%B3%BC-fetch%EB%A1%9C-%EB%B9%84%EA%B5%90%ED%95%9C-%EB%B9%84%EB%8F%99%EA%B8%B0-%EC%88%9C%EC%84%9C-%EB%A7%9E%EC%B6%94%EA%B8%B0.html">
+         <span class="post-nav-label">이전 글</span>
+         <span class="post-nav-title">콜백 지옥에서 async/await까지: 포인트 적립과 fetch로 비교한 비동기 순서 맞추기</span>
+       </a>
+      <a class="post-nav-item is-next" href="../../Study/Learned/2026-11-24-%ED%99%94%EB%A9%B4%EC%9D%84-%EC%A1%B0%EA%B0%81%EC%9C%BC%EB%A1%9C-%EB%82%98%EB%88%A0-%EC%A1%B0%EB%A6%BD%ED%95%98%EA%B8%B0-%ED%95%A8%EC%88%98%ED%98%95-%EC%BB%B4%ED%8F%AC%EB%84%8C%ED%8A%B8%EC%99%80-%EC%BB%B4%ED%8F%AC%EB%84%8C%ED%8A%B8-%EC%A1%B0%ED%95%A9.html">
+         <span class="post-nav-label">다음 글</span>
+         <span class="post-nav-title">화면을 조각으로 나눠 조립하기: 함수형 컴포넌트와 컴포넌트 조합</span>
+       </a>
+    </nav>
+
+    </div>
+  </main>
+
+</div>
+
+<script src="../../../sidebar-motion.js"></script>
+<script type="module">
+  // 본문의 ```mermaid 코드 블록을 다이어그램으로 바꿔 그림 (mermaid를 쓴 글에만 포함됨)
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';
+  document.querySelectorAll('pre > code.language-mermaid').forEach(code => {
+    const div = document.createElement('div');
+    div.className = 'mermaid';
+    div.textContent = code.textContent;
+    code.parentElement.replaceWith(div);
+  });
+  mermaid.initialize({ startOnLoad: false });
+  mermaid.run();
+</script>
+</body>
+</html>
