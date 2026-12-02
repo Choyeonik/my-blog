@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>같은 객체 타입을 열 번 쓰지 않으려면: TypeScript 타입 별칭, 유니온과 인터섹션, 제네릭 — Portfolio Blog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600&family=Noto+Sans+KR:wght@300;400;500;700&family=EB+Garamond:ital@0;1&family=Cormorant+Garamond:ital,wght@0,300..700;1,300..700&family=Gowun+Batang&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../site.css">
+</head>
+<body>
+
+<div class="layout">
+<aside class="sidebar">
+
+    <div class="brand">Yeonn</div>
+
+    <section class="categories">
+      <ul class="category-list">
+        <li>
+          <a class="category-total" href="../../../index.html">
+            <span class="cat-name">Total</span>
+            <span class="count">55</span>
+          </a>
+          <ul class="category-sub">
+      <li>
+        <a href="../../../index.html?filter=Project"><span class="cat-name">Project</span> <span class="count">2</span></a>
+        
+      </li>
+      <li>
+        <a href="../../../index.html?filter=Study"><span class="cat-name">Study</span> <span class="count">28</span></a>
+        
+        <ul class="category-sub-nested">
+          
+            <li><a href="../../../index.html?filter=Learned">Learned <span class="count">28</span></a></li>
+          
+        </ul>
+      </li>
+      <li>
+        <a href="../../../index.html?filter=Photo"><span class="cat-name">Photo</span> <span class="count">25</span></a>
+        
+      </li><li><a href="../../../index.html?filter=about"><span class="cat-name">About</span></a></li></ul>
+        </li>
+      </ul>
+    </section>
+
+    <div class="sidebar-links">
+      <a href="../../../write.html" class="write-link">새 글 쓰기 →</a>
+      <a href="../../../settings.html" class="write-link">설정 →</a>
+    </div>
+
+  </aside>
+
+  <main class="post-page">
+
+    <!-- 검정 고정 프레임 + 링바인더: 홈 화면(.main)과 같은 디자인이 개별 글 페이지에도 이어지도록 함 -->
+    <div class="main-frame-top" aria-hidden="true"></div>
+    <div class="main-frame-bottom" aria-hidden="true"></div>
+    <div class="main-frame-right" aria-hidden="true"></div>
+    <div class="ring-strip" aria-hidden="true">
+      <span class="ring"></span>
+      <span class="ring"></span>
+      <span class="ring"></span>
+    </div>
+
+    <div class="page-inner">
+
+    <div class="main-topbar">
+      <section class="search-box">
+        <form action="../../../index.html" method="get">
+          <input type="text" name="q" placeholder="검색어를 입력하세요">
+          <button type="submit" aria-label="검색">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </button>
+        </form>
+      </section>
+    </div>
+
+    <div class="post-header">
+      <div class="card-tag">Learned</div>
+      <h1>같은 객체 타입을 열 번 쓰지 않으려면: TypeScript 타입 별칭, 유니온과 인터섹션, 제네릭</h1>
+      <p class="post-desc">13_Next 실습 2편. 반복되는 객체 타입을 type 별칭으로 묶고, null일 수도 있는 값을 유니온으로, 여러 타입을 합친 값을 인터섹션으로 표현한 뒤, 어떤 타입이든 받는 함수를 제네릭으로 만들었다.</p>
+      <div class="post-date">2026-11-30</div>
+    </div>
+
+    <article class="post-body">
+<h2 id="들어가며-situation">들어가며 (Situation)</h2>
+<p>13_Next 강의 <code>01_typescript</code> 실습의 뒷부분이다.</p>
+<table>
+<thead>
+<tr>
+<th>편</th>
+<th>다룬 것</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1편</td>
+<td>정적 타입, tsconfig, 타입 추론, 객체·함수 타입, any와 unknown</td>
+</tr>
+<tr>
+<td><strong>2편 (이 글)</strong></td>
+<td><code>02_alias/01_type-alias.ts</code>, <code>03_union-intersection/01_union.ts</code>, <code>02_intersection.ts</code>, <code>04_generic/01_generic.ts</code></td>
+</tr>
+<tr>
+<td>3편</td>
+<td>Next.js 프로젝트 생성, App Router 파일 기반 라우팅</td>
+</tr>
+</tbody></table>
+<p>1편에서는 변수 하나, 함수 하나에 타입을 붙였다. 이번에는 그 타입을 <strong>재사용하고 조합하는</strong> 방법이다.</p>
+<h2 id="문제-상황-task">문제 상황 (Task)</h2>
+<p>1편의 객체 타입은 변수 선언 자리에 바로 썼다.</p>
+<pre><code class="language-ts">let menu : {
+    readonly id : number,
+    name : string
+    email? : string
+} = {id : 1 , name : &#39;raccoon&#39;};
+</code></pre>
+<p>변수 하나면 괜찮은데, 같은 모양의 사용자 객체를 여러 곳에서 쓰면 문제가 된다. <code>02_alias</code> 실습 주석에 정리한 문제다.</p>
+<blockquote>
+<ul>
+<li>같은 구조를 여러 곳에서 사용할 때 반복 작성</li>
+<li>구조가 변경되면 모든 곳을 찾아서 수정해야 한다.</li>
+</ul>
+</blockquote>
+<p>여기에 실제 화면을 만들 때 자주 나오는 경우가 더 있었다.</p>
+<ul>
+<li>로그인한 사용자는 <strong>있을 수도, 없을 수도</strong> 있다. 타입 하나로 어떻게 표현하나?</li>
+<li>&quot;사람&quot;이면서 동시에 &quot;학생&quot;인 객체는?</li>
+<li>배열의 첫 번째 값을 꺼내는 함수를 숫자 배열용, 회원 배열용으로 따로 만들어야 하나?</li>
+</ul>
+<h2 id="해결-과정-action">해결 과정 (Action)</h2>
+<h3 id="1-type-별칭-객체-모양에-이름-붙이기">1. type 별칭: 객체 모양에 이름 붙이기</h3>
+<pre><code class="language-ts">type User = {
+    id : number,
+    name : string,
+    age : number
+}
+
+/*
+    여러 곳에서 사용될 수 있는 구조를 미리 type 으로
+    선언을 해둔 뒤, 사용되는 변수에 별칭으로 타입 주석을
+    작성한다. == Java 에서의 DTO 같은 역할
+*/
+
+const user1 : User = {id : 1 , name : &#39;raccoon&#39; , age : 20};
+const user2 : User = {id : 2 , name : &#39;tiger&#39; , age : 40};
+</code></pre>
+<p><code>type 이름 = 타입</code> 형태로 이름을 붙여 두고, 변수에는 <code>: User</code>만 쓴다. 구조가 바뀌면 <code>type User</code> 한 곳만 고치면 된다.</p>
+<p>주석에 &quot;Java의 DTO 같은 역할&quot;이라고 적었는데, 한 가지 차이가 있다. Java DTO는 클래스라서 실행 중에도 존재하고 <code>new</code>로 만든다. TS의 <code>type</code>은 1편에서 본 것처럼 <strong>컴파일하면 지워진다</strong>. 데이터를 담는 그릇이 아니라 &quot;이 객체는 이런 모양이어야 한다&quot;는 검사 규칙에 가깝다.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Java DTO</th>
+<th>TS <code>type</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>정체</td>
+<td>클래스</td>
+<td>타입 이름 (별칭)</td>
+</tr>
+<tr>
+<td>실행 중 존재</td>
+<td>O</td>
+<td>X (컴파일 시 제거)</td>
+</tr>
+<tr>
+<td>객체 생성</td>
+<td><code>new UserDTO(...)</code></td>
+<td>객체 리터럴 <code>{...}</code>을 바로 대입</td>
+</tr>
+<tr>
+<td>같은 타입 판단</td>
+<td>클래스 이름</td>
+<td>속성 모양 (구조적 타이핑)</td>
+</tr>
+</tbody></table>
+<h3 id="2-유니온--이거나-저거나">2. 유니온 <code>|</code>: 이거나 저거나</h3>
+<pre><code class="language-ts">/*
+    union : 합치기 (|)
+    A | B : &quot;A 이거나 B&quot; 인 타입을 허용한다
+ */
+
+let id : string | number | boolean;
+id = 1;
+id = &#39;user01&#39;;
+id = true;
+</code></pre>
+<p>세 타입 중 무엇이든 들어간다. 1편의 <code>any</code>와 다른 점은 <strong>나열한 타입만</strong> 허용한다는 것이다. <code>id = null</code>이나 <code>id = {}</code>는 에러다.</p>
+<p>실습에서 강조한 건 <code>null</code>과 같이 쓰는 경우였다.</p>
+<pre><code class="language-ts">// 많이 쓰이는 구조 : null 과 union
+// 값이 없을 수도 있는 경우에 사용된다.
+
+type User = {id : number , name : string};
+
+// 로그인이 되어있으면 user.name 으로 사용자 이름 출력
+// 로그인이 안 되어 있으면 로그인이 필요합니다 출력
+function printUserName(user : User | null) : void {
+
+    if(user === null) {
+        console.log(&#39;로그인 좀 해주세요~&#39;);
+        return;
+    }
+
+    console.log(`${user.name} 님 환영합니다~`);
+}
+
+let loginUser : User | null = null;
+printUserName(loginUser);
+loginUser = {id : 1, name : &#39;raccoon&#39;};
+printUserName(loginUser);
+</code></pre>
+<p><code>if (user === null)</code> 검사 없이 바로 <code>user.name</code>을 쓰면 <code>&#39;user&#39; is possibly &#39;null&#39;</code> 에러가 난다. 1편 tsconfig의 <code>strict: true</code>가 켜는 <code>strictNullChecks</code> 때문이다. Java에서 실행 중에 만나던 <code>NullPointerException</code>을 컴파일 단계에서 막아 주는 셈이다.</p>
+<p>1편 <code>unknown</code>에서 본 <strong>타입 좁히기</strong>가 여기서도 동작한다. <code>null</code>이면 <code>return</code>하고 끝나니, 그 아래 줄에서 TS는 <code>user</code>를 <code>User</code>로 확정한다.</p>
+<pre><code class="language-mermaid">flowchart TD
+    A[&quot;user : User | null&quot;] --&gt; B{&quot;user === null ?&quot;}
+    B --&gt;|Yes| C[&quot;&#39;로그인 좀 해주세요~&#39;&lt;br/&gt;return&quot;]
+    B --&gt;|No| D[&quot;여기서부터 user : User&lt;br/&gt;user.name 사용 가능&quot;]
+</code></pre>
+<h3 id="3-인터섹션--이면서-동시에">3. 인터섹션 <code>&amp;</code>: 이면서 동시에</h3>
+<pre><code class="language-ts">/*
+    intersection (&amp;)
+
+    A &amp; B : &quot;A 이면서 동시에 B&quot; 인 타입을 의미한다.
+    - 여러 타입을 하나로 합쳐서 , 모든 타입의 속성을
+    - 전부 가진 새로운 타입을 만들 때 사용된다.
+*/
+
+type Person = {
+    name : string,
+    age : number
+}
+
+type Student = {
+    school : string,
+    salary : number
+}
+
+type StudentPerson = Person &amp; Student;
+
+const sp : StudentPerson = 
+    {name : &quot;홍길동&quot; , age: 20 , school : &quot;한국대&quot; , salary: 300000};  // 블로그용으로 이름·학교 바꿈
+</code></pre>
+<p><code>StudentPerson</code>은 네 속성을 <strong>모두</strong> 가져야 한다. 하나라도 빠지면 에러다.</p>
+<p>이름만 보면 헷갈리기 쉽다. 유니온(합집합)인데 바로 쓸 수 있는 속성은 줄어들고, 인터섹션(교집합)인데 필요한 속성은 늘어난다. 속성이 아니라 <strong>값의 집합</strong>으로 생각하면 정리된다.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>유니온 <code>A | B</code></th>
+<th>인터섹션 <code>A &amp; B</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>뜻</td>
+<td>A <strong>이거나</strong> B</td>
+<td>A <strong>이면서</strong> B</td>
+</tr>
+<tr>
+<td>허용되는 값</td>
+<td>A인 값 + B인 값 (범위가 넓어짐)</td>
+<td>A 조건과 B 조건을 둘 다 만족하는 값 (범위가 좁아짐)</td>
+</tr>
+<tr>
+<td>객체에서 필요한 속성</td>
+<td>공통 속성만 바로 사용 가능</td>
+<td>양쪽 속성 전부 필요</td>
+</tr>
+<tr>
+<td>대표 용도</td>
+<td><code>User | null</code>, <code>string | number</code></td>
+<td>타입 합치기 <code>Person &amp; Student</code></td>
+</tr>
+</tbody></table>
+<h3 id="4-제네릭-t-타입을-매개변수로">4. 제네릭 <code>&lt;T&gt;</code>: 타입을 매개변수로</h3>
+<p>마지막은 제네릭이다.</p>
+<pre><code class="language-ts">/*
+    기본 문법
+    function 함수명&lt;T&gt; (value : T) : T {}
+    - 함수 호출 시 전달되는 값에 따라 T가 결정이 된다.
+*/
+
+function test&lt;T&gt;(value : T) : T {
+    return value;
+}
+
+// 타입 주석으로 타입을 명시
+const num = test&lt;number&gt;(10);
+// 타입 추론으로 전달되는 값을 통해 TS 가 타입을 추론
+const str = test(&#39;raccoon&#39;);
+</code></pre>
+<p><code>T</code>는 <strong>타입 자리에 쓰는 매개변수</strong>다. 값 매개변수 <code>value</code>가 호출할 때 정해지듯, <code>T</code>도 호출할 때 정해진다. <code>test&lt;number&gt;(10)</code>처럼 직접 넘길 수도 있고, <code>test(&#39;raccoon&#39;)</code>처럼 생략하면 1편의 타입 추론으로 인자에서 알아낸다.</p>
+<p>그럼 왜 <code>any</code>를 쓰지 않을까? (<strong>예시 코드</strong>)</p>
+<pre><code class="language-ts">// 예시 코드: any로 만들었을 때
+function testAny(value: any): any {
+    return value;
+}
+const a = testAny(10);   // a : any → 숫자인지 잊어버림
+a.toUpperCase();         // 컴파일 통과, 실행 시 TypeError
+
+const b = test(10);      // b : number → 넣은 타입이 그대로 유지
+// b.toUpperCase();      // 컴파일 에러
+</code></pre>
+<p><code>any</code>는 넣은 값의 타입 정보를 잃어버리고, 제네릭은 <strong>넣은 타입과 나오는 타입을 연결</strong>한다. 이게 핵심 차이다.</p>
+<p>실습에서는 1번의 타입 별칭과 묶어서 썼다.</p>
+<pre><code class="language-ts">type Member = {
+    id : number,
+    name : string
+}
+
+/*
+    Java 에서의 List&lt;MemberDTO&gt; 와 같은 의미
+*/
+const memberList : Member[] = [
+    {id : 1 , name : &#39;raccoon&#39;},
+    {id : 2 , name : &#39;tiger&#39;}
+];
+
+function getFirst&lt;T&gt;(list : T[]) : T {
+    return list[0];
+}
+
+console.log(getFirst&lt;Member&gt;(memberList));
+</code></pre>
+<p><code>getFirst</code> 하나로 <code>number[]</code>에서도, <code>Member[]</code>에서도 첫 번째 값을 꺼낼 수 있다. 반환 타입이 <code>T</code>이므로 <code>getFirst&lt;Member&gt;(memberList)</code>의 결과는 <code>Member</code>이고, 바로 <code>.name</code>을 써도 자동완성이 된다.</p>
+<p>여기서 한 가지 짚어 둔다. <code>getFirst([])</code>처럼 빈 배열을 넘기면 실제로는 <code>undefined</code>가 나오는데, 타입은 여전히 <code>T</code>다. TS는 기본 설정에서 배열 인덱스 접근 결과를 항상 요소 타입으로 본다. <code>noUncheckedIndexedAccess</code> 옵션을 켜면 <code>list[0]</code>의 타입이 <code>T | undefined</code>가 되어, 2번의 유니온처럼 확인을 강제한다(<a href="https://www.typescriptlang.org/tsconfig/#noUncheckedIndexedAccess">TSConfig - noUncheckedIndexedAccess</a>). 이 실습의 tsconfig에는 이 옵션이 없다.</p>
+<pre><code class="language-mermaid">flowchart LR
+    A[&quot;getFirst&amp;lt;T&amp;gt;(list: T[]): T&quot;] --&gt; B[&quot;getFirst&amp;lt;number&amp;gt;([10, 20])&lt;br/&gt;→ number&quot;]
+    A --&gt; C[&quot;getFirst&amp;lt;Member&amp;gt;(memberList)&lt;br/&gt;→ Member&quot;]
+    A --&gt; D[&quot;getFirst([])&lt;br/&gt;→ 타입은 T, 실제 값은 undefined&quot;]
+</code></pre>
+<p>1편에서 본 <code>Array&lt;number&gt;</code>도 사실 제네릭이다. <code>Array</code>라는 타입에 <code>number</code>를 타입 인자로 넘긴 것이다.</p>
+<h2 id="결과-result">결과 (Result)</h2>
+<table>
+<thead>
+<tr>
+<th>문제</th>
+<th>해결</th>
+<th>실습 코드</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>같은 객체 타입 반복 작성</td>
+<td><code>type</code> 별칭 1곳 정의, 사용처는 <code>: User</code></td>
+<td><code>user1</code>, <code>user2</code>가 <code>User</code> 하나 공유</td>
+</tr>
+<tr>
+<td>값이 없을 수도 있음</td>
+<td><code>User | null</code> + null 체크</td>
+<td><code>printUserName</code>이 두 경우 모두 처리</td>
+</tr>
+<tr>
+<td>두 타입의 속성 모두 필요</td>
+<td><code>Person &amp; Student</code></td>
+<td>속성 4개짜리 <code>StudentPerson</code></td>
+</tr>
+<tr>
+<td>타입마다 같은 함수 반복</td>
+<td><code>&lt;T&gt;</code> 제네릭</td>
+<td><code>getFirst</code> 1개로 모든 배열 처리</td>
+</tr>
+</tbody></table>
+<ul>
+<li>1편이 &quot;타입을 붙이는 법&quot;이었다면, 2편은 &quot;타입을 이름 붙여 재사용하고 조합하는 법&quot;이었다.</li>
+<li><code>User | null</code>과 null 체크 → 타입 좁히기 흐름은 1편 <code>unknown</code>과 같은 원리였다. TS 문법이 많아 보여도 &quot;좁히기&quot;가 계속 반복된다.</li>
+<li>제네릭은 Java의 <code>List&lt;MemberDTO&gt;</code>와 쓰는 모양이 같다. 다만 TS의 <code>type</code>은 실행 중에 사라진다는 점은 Java와 다르다.</li>
+</ul>
+<h2 id="더-학습하면-좋은-개념">더 학습하면 좋은 개념</h2>
+<ul>
+<li><strong>interface와 type의 차이</strong> — 객체 타입은 <code>interface</code>로도 정의한다. 확장(<code>extends</code>)과 선언 병합 동작이 다르다. Next.js 코드와 라이브러리 타입에서 둘 다 자주 보인다.</li>
+<li><strong>판별 유니온 (Discriminated Union)</strong> — <code>{ success: true, data } | { success: false, message }</code>처럼 공통 속성 하나로 유니온을 좁히는 패턴. 폼 처리 결과나 API 응답 타입에 많이 쓴다.</li>
+<li><strong>제네릭 제약 (<code>&lt;T extends ...&gt;</code>)</strong> — &quot;아무 타입&quot;이 아니라 &quot;id 속성이 있는 타입&quot;처럼 T의 범위를 제한하는 방법.</li>
+<li><strong>유틸리티 타입 (<code>Partial</code>, <code>Pick</code>, <code>Omit</code>, <code>Record</code>)</strong> — 기존 타입에서 새 타입을 만들어 내는 내장 제네릭 타입. 3편 이후 Next.js 코드에서 <code>Record&lt;string, string&gt;</code> 같은 형태로 나온다.</li>
+</ul>
+<h2 id="참고-자료">참고 자료</h2>
+<ul>
+<li><a href="https://www.typescriptlang.org/docs/handbook/2/everyday-types.html">TypeScript 공식 문서 - Everyday Types (Type Aliases, Union Types)</a></li>
+<li><a href="https://www.typescriptlang.org/docs/handbook/2/objects.html#intersection-types">TypeScript 공식 문서 - Object Types (Intersection Types)</a></li>
+<li><a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html">TypeScript 공식 문서 - Narrowing</a></li>
+<li><a href="https://www.typescriptlang.org/docs/handbook/2/generics.html">TypeScript 공식 문서 - Generics</a></li>
+<li><a href="https://www.typescriptlang.org/tsconfig/#noUncheckedIndexedAccess">TypeScript 공식 문서 - TSConfig noUncheckedIndexedAccess</a></li>
+</ul>
+
+    </article>
+
+    <div class="post-edit-bar">
+      <a class="post-edit-link" href="../../../write.html?edit=2026-11-30-%EA%B0%99%EC%9D%80-%EA%B0%9D%EC%B2%B4-%ED%83%80%EC%9E%85%EC%9D%84-%EC%97%B4-%EB%B2%88-%EC%93%B0%EC%A7%80-%EC%95%8A%EC%9C%BC%EB%A0%A4%EB%A9%B4-TypeScript-%ED%83%80%EC%9E%85-%EB%B3%84%EC%B9%AD%2C-%EC%9C%A0%EB%8B%88%EC%98%A8%EA%B3%BC-%EC%9D%B8%ED%84%B0%EC%84%B9%EC%85%98%2C-%EC%A0%9C%EB%84%A4%EB%A6%AD.html">수정하기 →</a>
+    </div>
+
+    <nav class="post-nav">
+      <a class="post-nav-item " href="../../Study/Learned/2026-11-30-10-%2B-'20'%EC%9D%B4-1020%EC%9D%B4-%EB%90%98%EC%A7%80-%EC%95%8A%EA%B2%8C-TypeScript-%EC%A0%95%EC%A0%81-%ED%83%80%EC%9E%85%2C-%ED%83%80%EC%9E%85-%EC%B6%94%EB%A1%A0%2C-any%EC%99%80-unknown.html">
+         <span class="post-nav-label">이전 글</span>
+         <span class="post-nav-title">10 + &#39;20&#39;이 1020이 되지 않게: TypeScript 정적 타입, 타입 추론, any와 unknown</span>
+       </a>
+      <a class="post-nav-item is-next" href="../../Study/Learned/2026-12-01-Route-%EC%84%A4%EC%A0%95-%EC%BD%94%EB%93%9C%EA%B0%80-%EC%82%AC%EB%9D%BC%EC%A1%8C%EB%8B%A4-Next.js-App-Router%EC%9D%98-%ED%8F%B4%EB%8D%94-%EA%B8%B0%EB%B0%98-%EB%9D%BC%EC%9A%B0%ED%8C%85%2C-%EB%8F%99%EC%A0%81-%EB%9D%BC%EC%9A%B0%ED%8A%B8%2C-searchParams.html">
+         <span class="post-nav-label">다음 글</span>
+         <span class="post-nav-title">Route 설정 코드가 사라졌다: Next.js App Router의 폴더 기반 라우팅, 동적 라우트, searchParams</span>
+       </a>
+    </nav>
+
+    </div>
+  </main>
+
+</div>
+
+<script src="../../../sidebar-motion.js"></script>
+<script type="module">
+  // 본문의 ```mermaid 코드 블록을 다이어그램으로 바꿔 그림 (mermaid를 쓴 글에만 포함됨)
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';
+  document.querySelectorAll('pre > code.language-mermaid').forEach(code => {
+    const div = document.createElement('div');
+    div.className = 'mermaid';
+    div.textContent = code.textContent;
+    code.parentElement.replaceWith(div);
+  });
+  mermaid.initialize({ startOnLoad: false });
+  mermaid.run();
+</script>
+</body>
+</html>

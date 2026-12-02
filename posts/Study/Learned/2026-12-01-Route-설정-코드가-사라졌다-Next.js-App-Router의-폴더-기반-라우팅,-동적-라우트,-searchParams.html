@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Route 설정 코드가 사라졌다: Next.js App Router의 폴더 기반 라우팅, 동적 라우트, searchParams — Portfolio Blog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600&family=Noto+Sans+KR:wght@300;400;500;700&family=EB+Garamond:ital@0;1&family=Cormorant+Garamond:ital,wght@0,300..700;1,300..700&family=Gowun+Batang&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../site.css">
+</head>
+<body>
+
+<div class="layout">
+<aside class="sidebar">
+
+    <div class="brand">Yeonn</div>
+
+    <section class="categories">
+      <ul class="category-list">
+        <li>
+          <a class="category-total" href="../../../index.html">
+            <span class="cat-name">Total</span>
+            <span class="count">55</span>
+          </a>
+          <ul class="category-sub">
+      <li>
+        <a href="../../../index.html?filter=Project"><span class="cat-name">Project</span> <span class="count">2</span></a>
+        
+      </li>
+      <li>
+        <a href="../../../index.html?filter=Study"><span class="cat-name">Study</span> <span class="count">28</span></a>
+        
+        <ul class="category-sub-nested">
+          
+            <li><a href="../../../index.html?filter=Learned">Learned <span class="count">28</span></a></li>
+          
+        </ul>
+      </li>
+      <li>
+        <a href="../../../index.html?filter=Photo"><span class="cat-name">Photo</span> <span class="count">25</span></a>
+        
+      </li><li><a href="../../../index.html?filter=about"><span class="cat-name">About</span></a></li></ul>
+        </li>
+      </ul>
+    </section>
+
+    <div class="sidebar-links">
+      <a href="../../../write.html" class="write-link">새 글 쓰기 →</a>
+      <a href="../../../settings.html" class="write-link">설정 →</a>
+    </div>
+
+  </aside>
+
+  <main class="post-page">
+
+    <!-- 검정 고정 프레임 + 링바인더: 홈 화면(.main)과 같은 디자인이 개별 글 페이지에도 이어지도록 함 -->
+    <div class="main-frame-top" aria-hidden="true"></div>
+    <div class="main-frame-bottom" aria-hidden="true"></div>
+    <div class="main-frame-right" aria-hidden="true"></div>
+    <div class="ring-strip" aria-hidden="true">
+      <span class="ring"></span>
+      <span class="ring"></span>
+      <span class="ring"></span>
+    </div>
+
+    <div class="page-inner">
+
+    <div class="main-topbar">
+      <section class="search-box">
+        <form action="../../../index.html" method="get">
+          <input type="text" name="q" placeholder="검색어를 입력하세요">
+          <button type="submit" aria-label="검색">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </button>
+        </form>
+      </section>
+    </div>
+
+    <div class="post-header">
+      <div class="card-tag">Learned</div>
+      <h1>Route 설정 코드가 사라졌다: Next.js App Router의 폴더 기반 라우팅, 동적 라우트, searchParams</h1>
+      <p class="post-desc">13_Next 실습 3편. React 수업에서 App.jsx에 Route를 직접 등록하던 라우팅을 Next.js App Router의 폴더 구조로 옮겼다. 중첩 레이아웃, [id] 동적 라우트와 notFound, searchParams와 next/form 검색까지 TypeScript로 작성했다.</p>
+      <div class="post-date">2026-12-01</div>
+    </div>
+
+    <article class="post-body">
+<h2 id="들어가며-situation">들어가며 (Situation)</h2>
+<p>13_Next 강의의 두 번째 폴더 <code>02_Next</code>다. TS 문법(1~2편)을 끝내고 드디어 Next.js 프로젝트를 만들었다.</p>
+<table>
+<thead>
+<tr>
+<th>편</th>
+<th>다룬 것</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1편</td>
+<td>TS 정적 타입, any와 unknown</td>
+</tr>
+<tr>
+<td>2편</td>
+<td>타입 별칭, 유니온·인터섹션, 제네릭</td>
+</tr>
+<tr>
+<td><strong>3편 (이 글)</strong></td>
+<td><code>test-app/my-app</code> (프로젝트 생성), <code>next-app-skeleton</code>의 <code>app/layout.tsx</code>, <code>app/(01_routing)/routing/</code> 전체</td>
+</tr>
+</tbody></table>
+<p>수업은 두 단계였다. 먼저 <code>create-next-app</code>으로 빈 프로젝트(<code>test-app/my-app</code>)를 만들어 구조를 봤고, 그 다음 강의용 스켈레톤 프로젝트(<code>next-app-skeleton</code>)에서 챕터별 <code>TODO</code>를 채워 나갔다. 스켈레톤의 첫 페이지 주석이 Next.js를 이렇게 소개한다.</p>
+<blockquote>
+<p>React : 화면(UI)을 컴포넌트로 만드는 &quot;라이브러리&quot; 이다. 라우팅(react-router-dom), 데이터 요청(useEffect + fetch) 등은 직접 골라서 조합해야 했다.<br>Next.js : React 로 웹 서비스를 만들 때 필요한 기능을 모두 갖춘 &quot;프레임워크&quot; 이다.</p>
+</blockquote>
+<p>이번 글은 그 첫 번째 기능, <strong>파일 기반 라우팅</strong> 챕터다.</p>
+<h2 id="문제-상황-task">문제 상황 (Task)</h2>
+<p>12_React 3편에서 라우팅을 이렇게 만들었다.</p>
+<pre><code class="language-jsx">// 12_React component-app/src/App.jsx
+&lt;BrowserRouter&gt;
+  &lt;Routes&gt;
+    &lt;Route path=&quot;/&quot; element={&lt;Layout/&gt;}&gt;
+      &lt;Route index element = {&lt;Main/&gt;}/&gt;
+      &lt;Route path = &quot;vite/intro&quot; element = {&lt;Hello/&gt;}/&gt;
+      &lt;Route path = &quot;vite/module&quot; element = {&lt;UserInfo/&gt;}/&gt;
+    &lt;/Route&gt;
+  &lt;/Routes&gt;
+&lt;/BrowserRouter&gt;
+</code></pre>
+<p>페이지를 하나 추가할 때마다 세 군데를 손대야 했다. 컴포넌트 파일을 만들고, <code>App.jsx</code>에 <code>Route</code>를 등록하고, <code>Navbar</code>에 <code>NavLink</code>를 추가한다. 페이지가 수십 개가 되면 <code>App.jsx</code>의 <code>Route</code> 목록이 그만큼 길어지고, 파일 위치와 URL이 따로 놀게 된다.</p>
+<p>그리고 React 수업에서는 다루지 않은 경우가 남아 있었다.</p>
+<ul>
+<li><code>/posts/1</code>, <code>/posts/2</code>처럼 <strong>주소의 일부가 값</strong>인 페이지</li>
+<li><code>/search?keyword=Next</code>처럼 <strong>쿼리 스트링</strong>으로 검색 조건을 받는 페이지</li>
+<li>없는 게시글 번호로 들어왔을 때의 <strong>404 처리</strong></li>
+</ul>
+<h2 id="해결-과정-action">해결 과정 (Action)</h2>
+<h3 id="1-create-next-app으로-본-프로젝트-구조">1. create-next-app으로 본 프로젝트 구조</h3>
+<p><code>test-app/my-app</code>은 <code>create-next-app</code> 기본 템플릿 그대로다. <code>package.json</code>을 보면 Next 16에 React 19 조합이다.</p>
+<pre><code class="language-json">&quot;dependencies&quot;: {
+  &quot;next&quot;: &quot;16.4.6&quot;,
+  &quot;react&quot;: &quot;19.3.0&quot;,
+  &quot;react-dom&quot;: &quot;19.3.0&quot;
+}
+</code></pre>
+<!-- TODO: 프로젝트 생성 명령어와 선택한 옵션 (npx create-next-app@latest my-app, TypeScript / ESLint / Tailwind / src 폴더 / App Router 여부) -->
+
+<p>Vite React 프로젝트와 가장 달랐던 건 <strong><code>index.html</code>과 <code>main.jsx</code>가 없다</strong>는 점이다. 스켈레톤의 <code>app/layout.tsx</code> 주석에 대응 관계를 정리해 두었다.</p>
+<table>
+<thead>
+<tr>
+<th>React (Vite)</th>
+<th>Next.js (App Router)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>index.html</code>의 <code>&lt;div id=&quot;root&quot;&gt;</code></td>
+<td><code>app/layout.tsx</code>가 <code>&lt;html&gt;</code>, <code>&lt;body&gt;</code>를 직접 작성</td>
+</tr>
+<tr>
+<td><code>main.jsx</code>의 <code>createRoot().render()</code></td>
+<td>Next.js가 알아서 처리</td>
+</tr>
+<tr>
+<td><code>App.jsx</code>의 <code>BrowserRouter</code>, <code>Routes</code>, <code>Route</code></td>
+<td><strong>폴더 구조가 곧 라우팅</strong></td>
+</tr>
+<tr>
+<td><code>Layout.jsx</code>의 <code>&lt;Outlet/&gt;</code></td>
+<td><code>layout.tsx</code>의 <code>{children}</code></td>
+</tr>
+<tr>
+<td><code>&lt;Route path=&quot;*&quot;&gt;</code> 404</td>
+<td><code>app/not-found.tsx</code></td>
+</tr>
+<tr>
+<td><code>&lt;Link to=&quot;/about&quot;&gt;</code></td>
+<td><code>&lt;Link href=&quot;/about&quot;&gt;</code> (<code>next/link</code>)</td>
+</tr>
+</tbody></table>
+<p>스켈레톤의 루트 레이아웃이다.</p>
+<pre><code class="language-tsx">import type { Metadata } from &#39;next&#39;;
+import type { ReactNode } from &#39;react&#39;;
+import Navbar from &#39;./_components/Navbar&#39;;
+import &#39;./globals.css&#39;;
+
+export const metadata: Metadata = {
+    title: &#39;Next.js 챕터&#39;,
+    description: &#39;TypeScript + Next.js 수업 예제&#39;,
+};
+
+// children 의 타입 : 화면에 그릴 수 있는 모든 것(JSX, 문자열, 숫자, null 등) = ReactNode
+export default function RootLayout({ children }: { children: ReactNode }) {
+    return (
+        &lt;html lang=&quot;ko&quot;&gt;
+            &lt;body&gt;
+                &lt;div className=&quot;layout&quot;&gt;
+                    &lt;Navbar /&gt;
+                    &lt;main className=&quot;content&quot;&gt;{children}&lt;/main&gt;
+                &lt;/div&gt;
+            &lt;/body&gt;
+        &lt;/html&gt;
+    );
+}
+</code></pre>
+<p>12_React의 <code>Layout.jsx</code>와 모양이 거의 같다. <code>&lt;Outlet/&gt;</code> 자리가 <code>{children}</code>으로 바뀌었을 뿐이다. 여기서 2편까지 배운 TS가 바로 쓰였다. props 객체에 <code>{ children: ReactNode }</code>로 <strong>객체 타입</strong>을 붙였고, <code>metadata</code>에는 Next가 제공하는 <code>Metadata</code> 타입을 붙였다.</p>
+<p><code>create-next-app</code> 템플릿의 레이아웃은 같은 자리에 <code>LayoutProps&lt;&quot;/&quot;&gt;</code>를 썼다.</p>
+<pre><code class="language-tsx">// test-app/my-app/app/layout.tsx (템플릿)
+export default function RootLayout({ children }: LayoutProps&lt;&quot;/&quot;&gt;) {
+</code></pre>
+<p><code>LayoutProps</code>, <code>PageProps</code>는 Next.js가 폴더 구조를 읽어서 <code>next dev</code>/<code>next build</code> 때 자동으로 만들어 주는 전역 타입이라 import 없이 쓴다(<a href="https://nextjs.org/docs/app/getting-started/layouts-and-pages">Next.js - Layouts and Pages</a>). 2편의 제네릭 <code>&lt;T&gt;</code> 자리에 <strong>경로 문자열</strong>이 들어가는 형태다. 스켈레톤은 직접 타입을 쓰는 쪽을 택했다.</p>
+<h3 id="2-폴더--url-about-페이지-추가">2. 폴더 = URL: about 페이지 추가</h3>
+<p>라우팅 챕터의 <code>TODO 1</code>은 <code>/routing/about</code> 페이지를 만드는 것이었다. <code>App.jsx</code> 같은 등록 파일은 없다. 폴더를 만들고 <code>page.tsx</code>를 넣으면 끝이다.</p>
+<pre><code class="language-tsx">// app/(01_routing)/routing/about/page.tsx
+/*
+    중첩 라우트
+    - Next 는 폴더 기반의 라우팅 시스템이다.
+    - /     routing / about =&gt; /routing/about
+
+    /about 폴더는 routing 의 자식이자, app의 자식이기 때문에
+    각각의 layout.tsx 파일이 적용되어 있는 것도 확인할 수 있다.
+*/
+
+export default function AboutPage() {
+    return (
+        &lt;&gt;
+            &lt;h2&gt;About 페이지!&lt;/h2&gt;
+            &lt;p&gt;해당 페이지는 app/routing/about.page.tsx 파일이다!&lt;/p&gt;
+        &lt;/&gt;
+    )
+}
+</code></pre>
+<p>실습 코드 안내 문구의 경로는 정확히는 <code>app/(01_routing)/routing/about/page.tsx</code>다. 괄호로 감싼 <code>(01_routing)</code>은 <strong>라우트 그룹</strong>이라 URL에 포함되지 않는다. 스켈레톤은 챕터 순서대로 폴더를 정렬하려고 이걸 썼다.</p>
+<p>폴더 이름의 기호별 역할을 정리했다.</p>
+<table>
+<thead>
+<tr>
+<th>폴더 형태</th>
+<th>이름</th>
+<th>URL 영향</th>
+<th>실습 예</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>routing</code></td>
+<td>일반 폴더</td>
+<td>경로가 됨</td>
+<td><code>/routing</code></td>
+</tr>
+<tr>
+<td><code>(01_routing)</code></td>
+<td>라우트 그룹</td>
+<td><strong>포함 안 됨</strong> (정리용)</td>
+<td><code>app/(01_routing)/routing</code> → <code>/routing</code></td>
+</tr>
+<tr>
+<td><code>_components</code></td>
+<td>프라이빗 폴더</td>
+<td><strong>라우팅 제외</strong></td>
+<td><code>app/_components/Navbar.tsx</code></td>
+</tr>
+<tr>
+<td><code>[id]</code></td>
+<td>동적 라우트</td>
+<td>아무 값이나 매칭</td>
+<td><code>/routing/posts/1</code>, <code>/routing/posts/abc</code></td>
+</tr>
+</tbody></table>
+<p>그리고 폴더가 있어도 <code>page.tsx</code>가 없으면 그 주소로는 접속할 수 없다. 그래서 컴포넌트 파일을 페이지 옆에 같이 둬도 안전하다(<a href="https://nextjs.org/docs/app/getting-started/project-structure">Next.js - Project Structure</a>).</p>
+<p>주석에 적은 대로, about 페이지에는 레이아웃이 <strong>두 겹</strong> 적용된다.</p>
+<pre><code class="language-mermaid">flowchart TD
+    A[&quot;app/layout.tsx&lt;br/&gt;Navbar + main{children}&quot;] --&gt; B[&quot;app/(01_routing)/routing/layout.tsx&lt;br/&gt;&#39;01. 라우팅 시스템&#39; 제목 + 탭 + {children}&quot;]
+    B --&gt; C[&quot;routing/page.tsx&lt;br/&gt;/routing&quot;]
+    B --&gt; D[&quot;routing/about/page.tsx&lt;br/&gt;/routing/about&quot;]
+    B --&gt; E[&quot;routing/posts/page.tsx&lt;br/&gt;/routing/posts&quot;]
+    E -.-&gt; F[&quot;routing/posts/[id]/page.tsx&lt;br/&gt;/routing/posts/1&quot;]
+    B --&gt; G[&quot;routing/search/page.tsx&lt;br/&gt;/routing/search&quot;]
+</code></pre>
+<p>12_React에서는 <code>&lt;Route path=&quot;/&quot; element={&lt;Layout/&gt;}&gt;</code> 안에 자식 <code>Route</code>를 넣어서 중첩을 표현했는데, Next.js는 <strong>폴더 안에 <code>layout.tsx</code>를 두는 것만으로</strong> 같은 효과가 난다. 페이지를 이동해도 레이아웃은 다시 렌더링되지 않고 <code>{children}</code>만 바뀐다.</p>
+<!-- TODO: routing/layout.tsx 의 TODO 4 (탭 메뉴 Link)는 아직 비어 있는데, 수업에서 작성했는지? 작성했다면 코드를 받아 이 절에 추가 -->
+
+<h3 id="3-게시글-목록-map--link">3. 게시글 목록: map + Link</h3>
+<p><code>/routing/posts</code>에서는 <code>lib/posts.ts</code>의 더미 데이터를 목록으로 뿌렸다. 데이터 파일은 <code>app</code> 밖의 <code>lib</code> 폴더에 있어서 라우팅과 무관하다.</p>
+<pre><code class="language-ts">// lib/posts.ts
+export type Post = {
+    id: number;
+    title: string;
+    content: string;
+    author: string;
+};
+
+export const posts: Post[] = [ /* 5개 */ ];
+
+export function getPost(id: number): Post | undefined {
+    return posts.find((post) =&gt; post.id === id);
+}
+</code></pre>
+<p>2편의 <strong>타입 별칭</strong>(<code>type Post</code>)과 <strong>유니온</strong>(<code>Post | undefined</code>)이 그대로 나온다. <code>find</code>는 못 찾으면 <code>undefined</code>를 돌려주니, 반환 타입에 그 가능성까지 적혀 있다.</p>
+<pre><code class="language-tsx">// app/(01_routing)/routing/posts/page.tsx
+import Link from &#39;next/link&#39;;
+import { posts } from &#39;@/lib/posts&#39;;
+
+export default function PostListPage() {
+    return (
+        &lt;&gt;
+            &lt;h2&gt;게시글 목록&lt;/h2&gt;
+            &lt;ul&gt;
+                {/* TODO 1: posts.map 으로 게시글 제목을 출력하고, Link 로 /routing/posts/{id} 에 연결하자. */}
+                {posts.map( post =&gt; (
+                    &lt;li key={post.id}&gt;
+                        &lt;Link href={`/routing/posts/${post.id}`}&gt;
+                            {post.id}번. {post.title} , {post.author}
+                        &lt;/Link&gt;
+                    &lt;/li&gt;
+                ) )}
+            &lt;/ul&gt;
+        &lt;/&gt;
+    );
+}
+</code></pre>
+<p><code>&#39;@/lib/posts&#39;</code>의 <code>@</code>는 <code>tsconfig.json</code>의 <code>paths</code> 설정(<code>&quot;@/*&quot;: [&quot;./*&quot;]</code>)으로 프로젝트 최상위를 가리킨다. <code>../../../lib/posts</code>처럼 상대 경로를 세지 않아도 된다.</p>
+<p><code>posts</code>가 <code>Post[]</code> 타입이라 <code>map</code> 안의 <code>post</code>는 자동으로 <code>Post</code>다. <code>post.tilte</code>처럼 오타를 내면 바로 에러가 난다. 11_JavaScript 때 <code>map</code>을 쓸 때는 없던 안전장치다.</p>
+<h3 id="4-동적-라우트-id-params는-promise다">4. 동적 라우트 [id]: params는 Promise다</h3>
+<p>제목을 클릭하면 <code>/routing/posts/1</code>로 간다. 이 페이지는 <code>posts/[id]/page.tsx</code> <strong>하나</strong>가 모든 번호를 처리한다.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>react-router-dom</th>
+<th>Next.js</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>경로 정의</td>
+<td><code>&lt;Route path=&quot;posts/:id&quot;/&gt;</code></td>
+<td><code>posts/[id]</code> 폴더</td>
+</tr>
+<tr>
+<td>값 꺼내기</td>
+<td><code>const { id } = useParams();</code></td>
+<td><code>const { id } = await params;</code></td>
+</tr>
+</tbody></table>
+<p>TODO 순서대로 채운 코드다.</p>
+<pre><code class="language-tsx">import Link from &#39;next/link&#39;;
+import { notFound } from &#39;next/navigation&#39;;
+import { getPost } from &#39;@/lib/posts&#39;;
+
+// TODO 1: params 의 타입을 지정하자. [id] 폴더이므로 { id: string } 을 담은 Promise 이다.
+type Props = {
+    params : Promise &lt; {id : string} &gt;
+}
+
+export default async function PostDetailPage({params} : Props) {
+
+    // 구조분해 할당으로 params 내부에 id 값을 변수이자 값으로 사용
+    const {id} = await params;
+
+    // url 로 타고 오는 값은 사용자가 조작이 가능하다. ex) posts/asdsadadsad
+    // 따라서 우리가 가지고 있지 않는 데이터를 요청 시에 404 페이지를 라우팅하는 설정이 중요!
+
+    // 현재 id 는 url 에서 꺼낸 값이기 때문에 string
+    // 따라서 정수 자료형으로 변환
+    const post = getPost(Number(id));
+    // 일치하는 게시글이 없으면
+    if(!post) notFound();
+
+    return (
+        &lt;&gt;
+            &lt;h2&gt;{post.title}&lt;/h2&gt;
+            &lt;p&gt;작성자 : {post.author}&lt;/p&gt;
+            &lt;p className=&quot;box&quot;&gt;{post.content}&lt;/p&gt;
+            &lt;Link href=&quot;/routing/posts&quot;&gt;목록으로&lt;/Link&gt;
+        &lt;/&gt;
+    );
+}
+</code></pre>
+<p>여기서 TS 1~2편 내용이 한꺼번에 쓰였다.</p>
+<p><strong><code>Promise&lt;{ id: string }&gt;</code> — 제네릭.</strong> Next.js 15부터 <code>params</code>는 객체가 아니라 Promise다(<a href="https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes">Next.js - Dynamic Route Segments</a>). 그래서 컴포넌트를 <code>async</code>로 만들고 <code>await</code>로 꺼낸다. <code>Promise&lt;T&gt;</code>의 <code>T</code> 자리에 &quot;다 기다리면 나오는 값&quot;의 타입을 넣었다. 11_JavaScript의 async/await가 컴포넌트 선언에서 바로 쓰인다.</p>
+<p><strong><code>id: string</code> — URL에서 온 값은 항상 문자열.</strong> <code>/routing/posts/1</code>이어도 <code>id</code>는 <code>&#39;1&#39;</code>이다. <code>getPost</code>는 <code>number</code>를 받으니 <code>getPost(id)</code>라고 쓰면 1편에서 본 <code>Argument of type &#39;string&#39; is not assignable to parameter of type &#39;number&#39;</code> 에러가 난다. 그래서 <code>Number(id)</code>로 바꿨다. 덕분에 JS였다면 <code>post.id === &#39;1&#39;</code> 비교가 항상 <code>false</code>가 됐을 버그를 컴파일 단계에서 막았다.</p>
+<p><strong><code>if (!post) notFound()</code> — never와 타입 좁히기.</strong> <code>getPost</code>의 반환 타입은 <code>Post | undefined</code>다. 그런데 <code>notFound()</code> 다음 줄부터 <code>post.title</code>을 검사 없이 쓸 수 있다. <code>notFound()</code>의 반환 타입이 <code>never</code>, 즉 &quot;절대 정상적으로 돌아오지 않는다&quot;이기 때문이다. TS는 그 아래 코드에 도달했다면 <code>post</code>가 <code>undefined</code>가 아니라고 판단해 <code>Post</code>로 좁힌다. 2편 <code>printUserName</code>의 <code>if (user === null) return;</code>과 같은 원리다.</p>
+<p>사용자가 주소를 조작했을 때의 흐름이다.</p>
+<pre><code class="language-mermaid">flowchart TD
+    A[&quot;/routing/posts/:id 접속&quot;] --&gt; B[&quot;const { id } = await params&lt;br/&gt;id : string&quot;]
+    B --&gt; C[&quot;getPost(Number(id))&quot;]
+    C --&gt; D{&quot;post 있음?&quot;}
+    D --&gt;|&quot;&#39;3&#39; → 3 → 게시글 3&quot;| E[&quot;post : Post&lt;br/&gt;제목·작성자·내용 출력&quot;]
+    D --&gt;|&quot;&#39;100&#39; → 100 → undefined&quot;| F[&quot;notFound()&quot;]
+    D --&gt;|&quot;&#39;abc&#39; → NaN → undefined&quot;| F
+    F --&gt; G[&quot;app/not-found.tsx&lt;br/&gt;404 NOT FOUND&quot;]
+</code></pre>
+<p><code>/routing/posts/abc</code>는 <code>Number(&#39;abc&#39;)</code>가 <code>NaN</code>이 되고, <code>NaN</code>은 어떤 <code>id</code>와도 같지 않으니 역시 404로 간다. 주석에 적은 &quot;URL로 오는 값은 사용자가 조작할 수 있다&quot;는 점을 별도 검증 코드 없이 처리한 셈이다.</p>
+<h3 id="5-searchparams와-nextform-url이-곧-상태">5. searchParams와 next/form: URL이 곧 상태</h3>
+<p>마지막은 검색 페이지다. 동적 라우트가 <code>/posts/1</code>의 경로 값이었다면, 이번에는 <code>?keyword=Next</code>처럼 <code>?</code> 뒤의 값이다.</p>
+<pre><code class="language-tsx">import Form from &#39;next/form&#39;;
+import Link from &#39;next/link&#39;;
+import { posts } from &#39;@/lib/posts&#39;;
+
+type Props = {
+    // ?keyword= 가 없을 수도 있으므로 선택적 속성
+    searchParams: Promise&lt;{ keyword?: string }&gt;;
+};
+
+export default async function SearchPage({ searchParams }: Props) {
+    // TODO 1: searchParams 에서 keyword 를 꺼내자. 없으면 빈 문자열을 기본값으로 사용한다.
+    const {keyword = &#39;&#39;} = await searchParams;
+
+    // TODO 2: 제목에 keyword 가 포함된 게시글만 걸러내자.
+    // includes(전달인자.) 해당 값이 전달인자를 포함하는 지를 확인한다.
+    const result = posts.filter(post =&gt; post.title.includes(keyword));
+
+    return (
+        &lt;&gt;
+            &lt;h2&gt;게시글 검색&lt;/h2&gt;
+
+            &lt;Form action=&quot;/routing/search&quot;&gt;
+                {/* 
+                    input 태그의 name 속성은 입력한 값의 key 값을 지정한다. 
+                    /routing/search?keyword=사용자입력값
+                    */}
+                &lt;input name=&quot;keyword&quot; defaultValue={keyword} placeholder=&quot;제목 검색&quot; /&gt;
+                &lt;button type=&quot;submit&quot;&gt;검색&lt;/button&gt;
+            &lt;/Form&gt;
+
+            &lt;p&gt;
+                검색어 : &lt;b&gt;{keyword || &#39;(전체)&#39;}&lt;/b&gt; / 결과 {result.length}건
+            &lt;/p&gt;
+            {/* ... result.map 으로 Link 출력 */}
+        &lt;/&gt;
+    );
+}
+</code></pre>
+<p><code>keyword?: string</code>은 1편의 <strong>선택 속성</strong>이다. 주소에 <code>?keyword=</code>가 없으면 <code>undefined</code>이므로, 구조 분해 할당의 기본값 <code>= &#39;&#39;</code>로 빈 문자열을 넣었다. 그러면 <code>&#39;Next.js 시작하기&#39;.includes(&#39;&#39;)</code>는 <code>true</code>라서 검색어가 없을 때 <strong>전체 목록</strong>이 나온다. 별도 분기 없이 &quot;(전체)&quot; 동작이 된 이유다.</p>
+<p><code>next/form</code>의 <code>Form</code>은 GET 방식 폼을 제출하면 입력값을 쿼리 스트링으로 붙여 이동하는데, <code>Link</code>처럼 <strong>새로고침 없이</strong> 이동한다(<a href="https://nextjs.org/docs/app/api-reference/components/form">Next.js - Form</a>). 검색어를 <code>useState</code>로 관리하지 않았는데도 검색이 된다.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>React 방식 (예시)</th>
+<th>이번 실습</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>검색어 저장 위치</td>
+<td><code>useState</code></td>
+<td>URL (<code>?keyword=</code>)</td>
+</tr>
+<tr>
+<td>입력값 반영</td>
+<td><code>onChange</code>로 state 갱신</td>
+<td>제출하면 URL 변경 → 페이지가 <code>searchParams</code>로 다시 읽음</td>
+</tr>
+<tr>
+<td>결과 공유</td>
+<td>주소만으로는 불가</td>
+<td>주소 복사하면 같은 결과</td>
+</tr>
+<tr>
+<td>새로고침 시</td>
+<td>검색어 초기화</td>
+<td>유지</td>
+</tr>
+</tbody></table>
+<p><code>input</code>에 <code>value</code>가 아니라 <code>defaultValue={keyword}</code>를 쓴 것도 같은 이유다. 입력창을 state로 제어하지 않고, 이동 후 현재 검색어를 초기값으로만 채워 둔다.</p>
+<p>한 가지 짚어 둔다. 실습에서는 <code>keyword?: string</code>으로 타입을 좁혀 썼지만, Next.js 문서의 <code>searchParams</code> 타입은 <code>{ [key: string]: string | string[] | undefined }</code>다. <code>?keyword=a&amp;keyword=b</code>처럼 같은 이름이 두 번 오면 <strong>배열</strong>이 들어온다. 이 경우 <code>includes</code>는 배열을 문자열 <code>&#39;a,b&#39;</code>로 바꿔서 검색하니 에러는 안 나지만 의도와 다르게 동작한다. 2편의 유니온으로 <code>string | string[]</code>까지 받아 처리하는 게 정확하다(<a href="https://nextjs.org/docs/app/api-reference/file-conventions/page#searchparams-optional">Next.js - page.js searchParams</a>).</p>
+<h2 id="결과-result">결과 (Result)</h2>
+<table>
+<thead>
+<tr>
+<th>비교</th>
+<th>12_React (react-router-dom)</th>
+<th>13_Next (App Router)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>라우터 설정 코드</td>
+<td><code>App.jsx</code>에 <code>BrowserRouter</code> + <code>Routes</code> + <code>Route</code></td>
+<td>없음 (0줄)</td>
+</tr>
+<tr>
+<td>페이지 추가</td>
+<td>컴포넌트 파일 + <code>Route</code> 등록</td>
+<td>폴더 + <code>page.tsx</code> 1개</td>
+</tr>
+<tr>
+<td>중첩 레이아웃</td>
+<td>부모 <code>Route</code> + <code>&lt;Outlet/&gt;</code></td>
+<td>폴더에 <code>layout.tsx</code> + <code>{children}</code></td>
+</tr>
+<tr>
+<td>동적 경로</td>
+<td><code>path=&quot;posts/:id&quot;</code> + <code>useParams()</code></td>
+<td><code>[id]</code> 폴더 + <code>await params</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>&lt;Route path=&quot;*&quot;&gt;</code></td>
+<td><code>not-found.tsx</code> + <code>notFound()</code></td>
+</tr>
+<tr>
+<td>검색 조건</td>
+<td>(다루지 않음)</td>
+<td><code>searchParams</code> + <code>next/form</code></td>
+</tr>
+</tbody></table>
+<ul>
+<li>이번 챕터에서 만든 페이지 5개(<code>/routing</code>, <code>/routing/about</code>, <code>/routing/posts</code>, <code>/routing/posts/[id]</code>, <code>/routing/search</code>)는 어디에도 등록하지 않았다. 폴더 구조만 보면 URL을 알 수 있다.</li>
+<li>게시글 상세 페이지 하나로 5개 게시글을 처리하고, 없는 번호(<code>100</code>)와 숫자가 아닌 값(<code>abc</code>)은 <code>notFound()</code> 한 줄로 404 처리했다.</li>
+<li>TS 1~2편의 <code>string → number</code> 변환, <code>Post | undefined</code> 유니온, <code>Promise&lt;T&gt;</code> 제네릭, 선택 속성이 전부 실제 라우팅 코드에서 쓰였다. 따로 배운 문법이 왜 필요한지 여기서 연결됐다.</li>
+</ul>
+<!-- TODO: npm run dev로 띄워서 /routing/posts/100, /routing/abc 404 화면이나 a 태그 vs Link 새로고침 차이(TODO 2)를 직접 확인했는지? 확인했다면 한 줄 추가 -->
+
+<h2 id="더-학습하면-좋은-개념">더 학습하면 좋은 개념</h2>
+<ul>
+<li><strong>서버 컴포넌트 (React Server Components)</strong> — 이번 글의 <code>page.tsx</code>들은 <code>async</code> 함수인데 <code>useEffect</code> 없이 <code>await</code>를 썼다. App Router의 컴포넌트가 기본적으로 <strong>서버에서 실행</strong>되기 때문이다. 스켈레톤 02 챕터의 주제다.</li>
+<li><strong><code>generateStaticParams</code></strong> — <code>[id]</code> 같은 동적 라우트를 빌드 시점에 미리 HTML로 만들어 두는 방법. 게시글처럼 개수가 정해진 페이지에 쓴다.</li>
+<li><strong>Link의 prefetch</strong> — 배포 환경에서 <code>Link</code>는 화면에 보이는 링크의 페이지를 미리 불러온다. 스켈레톤이 없는 주소 링크에 <code>prefetch={false}</code>를 붙인 이유다.</li>
+<li><strong>typed routes와 <code>PageProps</code> / <code>LayoutProps</code></strong> — 경로 문자열로 <code>params</code> 타입을 자동 추론하는 Next.js의 타입 도우미. 직접 <code>Promise&lt;{ id: string }&gt;</code>를 쓰지 않아도 된다.</li>
+<li><strong><code>URLSearchParams</code></strong> — <code>searchParams</code>의 바탕이 되는 웹 표준 API. 같은 키가 여러 번 오는 경우(<code>getAll</code>)를 이해하면 <code>string | string[]</code> 타입이 왜 그런지 보인다.</li>
+</ul>
+<h2 id="참고-자료">참고 자료</h2>
+<ul>
+<li><a href="https://nextjs.org/docs/app/getting-started/layouts-and-pages">Next.js 공식 문서 - Layouts and Pages</a></li>
+<li><a href="https://nextjs.org/docs/app/getting-started/project-structure">Next.js 공식 문서 - Project Structure (Route groups, Private folders)</a></li>
+<li><a href="https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes">Next.js 공식 문서 - Dynamic Route Segments</a></li>
+<li><a href="https://nextjs.org/docs/app/api-reference/file-conventions/page">Next.js 공식 문서 - page.js (params, searchParams)</a></li>
+<li><a href="https://nextjs.org/docs/app/api-reference/functions/not-found">Next.js 공식 문서 - notFound</a></li>
+<li><a href="https://nextjs.org/docs/app/api-reference/components/link">Next.js 공식 문서 - Link</a></li>
+<li><a href="https://nextjs.org/docs/app/api-reference/components/form">Next.js 공식 문서 - Form</a></li>
+<li><a href="https://developer.mozilla.org/ko/docs/Web/API/URLSearchParams">MDN - URLSearchParams</a></li>
+</ul>
+
+    </article>
+
+    <div class="post-edit-bar">
+      <a class="post-edit-link" href="../../../write.html?edit=2026-12-01-Route-%EC%84%A4%EC%A0%95-%EC%BD%94%EB%93%9C%EA%B0%80-%EC%82%AC%EB%9D%BC%EC%A1%8C%EB%8B%A4-Next.js-App-Router%EC%9D%98-%ED%8F%B4%EB%8D%94-%EA%B8%B0%EB%B0%98-%EB%9D%BC%EC%9A%B0%ED%8C%85%2C-%EB%8F%99%EC%A0%81-%EB%9D%BC%EC%9A%B0%ED%8A%B8%2C-searchParams.html">수정하기 →</a>
+    </div>
+
+    <nav class="post-nav">
+      <a class="post-nav-item " href="../../Study/Learned/2026-11-30-%EA%B0%99%EC%9D%80-%EA%B0%9D%EC%B2%B4-%ED%83%80%EC%9E%85%EC%9D%84-%EC%97%B4-%EB%B2%88-%EC%93%B0%EC%A7%80-%EC%95%8A%EC%9C%BC%EB%A0%A4%EB%A9%B4-TypeScript-%ED%83%80%EC%9E%85-%EB%B3%84%EC%B9%AD%2C-%EC%9C%A0%EB%8B%88%EC%98%A8%EA%B3%BC-%EC%9D%B8%ED%84%B0%EC%84%B9%EC%85%98%2C-%EC%A0%9C%EB%84%A4%EB%A6%AD.html">
+         <span class="post-nav-label">이전 글</span>
+         <span class="post-nav-title">같은 객체 타입을 열 번 쓰지 않으려면: TypeScript 타입 별칭, 유니온과 인터섹션, 제네릭</span>
+       </a>
+      <div class="post-nav-item is-next">
+         <span class="post-nav-label">다음 글</span>
+         <span class="post-nav-empty">없음</span>
+       </div>
+    </nav>
+
+    </div>
+  </main>
+
+</div>
+
+<script src="../../../sidebar-motion.js"></script>
+<script type="module">
+  // 본문의 ```mermaid 코드 블록을 다이어그램으로 바꿔 그림 (mermaid를 쓴 글에만 포함됨)
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';
+  document.querySelectorAll('pre > code.language-mermaid').forEach(code => {
+    const div = document.createElement('div');
+    div.className = 'mermaid';
+    div.textContent = code.textContent;
+    code.parentElement.replaceWith(div);
+  });
+  mermaid.initialize({ startOnLoad: false });
+  mermaid.run();
+</script>
+</body>
+</html>
