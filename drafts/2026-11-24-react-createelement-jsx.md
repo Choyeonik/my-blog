@@ -175,7 +175,6 @@ const element = <h1 class='test'>안녕!! {formatName(user)}</h1>
 
 한 가지 짚고 갈 것이 있다. 이 파일에서는 JSX에 `class='test'`를 썼는데, React 공식 문서는 JSX 속성에 `className`을 쓰도록 안내한다([React - Common components](https://react.dev/reference/react-dom/components/common)). 개발 모드에서는 콘솔에 `Invalid DOM property 'class'. Did you mean 'className'?` 경고가 뜬다. 3번의 `createElement` 실습에서는 `className`을 썼으니, JSX에서도 맞춰 쓰는 게 맞다.
 
-<!-- TODO: 실습 때 콘솔에서 class 경고를 직접 봤는지? 봤다면 한 줄 추가 -->
 
 ### 5. 최상위 요소는 하나: Fragment
 
@@ -245,7 +244,6 @@ const element = (
 
 남은 한계도 있다. Babel standalone은 페이지를 열 때마다 **브라우저에서** JSX를 변환한다. 그래서 학습용으로만 쓰고 실제 서비스에는 쓰지 않는다([Babel - @babel/standalone](https://babeljs.io/docs/babel-standalone)). 3편에서는 이걸 Vite 프로젝트로 옮긴다.
 
-<!-- TODO: JSX로 바꾸고 나서 체감한 점이나, 처음 JSX 볼 때 헷갈렸던 부분이 있으면 한두 줄 -->
 
 ## 더 학습하면 좋은 개념
 

@@ -72,7 +72,6 @@ flowchart LR
 
 `package.json`의 devDependencies에는 `typescript`와 함께 `tsx`가 있다. `tsx`는 `.ts` 파일을 따로 컴파일하지 않고 바로 실행해 주는 도구다.
 
-<!-- TODO: 실습 파일을 실행한 명령어 확인 (npx tsx 00_intro/hello.ts 인지, npx tsc 후 node dist/... 인지) -->
 
 ### 2. 같은 함수를 타입을 붙여서
 
@@ -225,7 +224,6 @@ if(typeof test2 === 'string') {
 - 타입은 실행 결과에 아무 영향이 없고, 변환하면 지워진다. TS는 새로운 언어라기보다 JS 위에 얹은 검사기에 가깝다.
 - `any`를 쓰는 순간 TS의 장점이 사라진다. 타입을 모를 때는 `any` 대신 `unknown` + 타입 확인으로 쓴다.
 
-<!-- TODO: 실습하면서 실제로 빨간 줄(컴파일 에러)을 보고 고친 경험이나, Java 타입과 비교해서 헷갈렸던 점이 있으면 한두 줄 -->
 
 ## 더 학습하면 좋은 개념
 

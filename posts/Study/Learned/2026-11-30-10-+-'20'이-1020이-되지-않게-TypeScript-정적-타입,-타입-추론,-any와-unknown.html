@@ -185,8 +185,6 @@ console.log(&#39;js 방식의 문제 :&#39; , js(10 , &#39;20&#39;));
 </tbody></table>
 <p><code>moduleDetection: force</code>가 실습에서 특히 필요했다. 챕터마다 <code>user</code>, <code>User</code> 같은 이름을 계속 다시 쓰는데, import/export가 없는 <code>.ts</code> 파일은 기본적으로 전역 스크립트로 취급돼서 다른 파일의 같은 이름과 충돌한다. 이 옵션으로 파일마다 스코프를 분리했다(<a href="https://www.typescriptlang.org/tsconfig/#moduleDetection">TSConfig - moduleDetection</a>).</p>
 <p><code>package.json</code>의 devDependencies에는 <code>typescript</code>와 함께 <code>tsx</code>가 있다. <code>tsx</code>는 <code>.ts</code> 파일을 따로 컴파일하지 않고 바로 실행해 주는 도구다.</p>
-<!-- TODO: 실습 파일을 실행한 명령어 확인 (npx tsx 00_intro/hello.ts 인지, npx tsc 후 node dist/... 인지) -->
-
 <h3 id="2-같은-함수를-타입을-붙여서">2. 같은 함수를 타입을 붙여서</h3>
 <pre><code class="language-ts">// 변수 : 자료형
 // func 함수명() : 반환타입 {}
@@ -387,8 +385,6 @@ if(typeof test2 === &#39;string&#39;) {
 <li>타입은 실행 결과에 아무 영향이 없고, 변환하면 지워진다. TS는 새로운 언어라기보다 JS 위에 얹은 검사기에 가깝다.</li>
 <li><code>any</code>를 쓰는 순간 TS의 장점이 사라진다. 타입을 모를 때는 <code>any</code> 대신 <code>unknown</code> + 타입 확인으로 쓴다.</li>
 </ul>
-<!-- TODO: 실습하면서 실제로 빨간 줄(컴파일 에러)을 보고 고친 경험이나, Java 타입과 비교해서 헷갈렸던 점이 있으면 한두 줄 -->
-
 <h2 id="더-학습하면-좋은-개념">더 학습하면 좋은 개념</h2>
 <ul>
 <li><strong>구조적 타이핑 (Structural Typing)</strong> — TS는 Java처럼 클래스 이름이 아니라 <strong>객체의 모양</strong>이 같으면 같은 타입으로 본다. Java에서 넘어오면 가장 먼저 부딪히는 차이다.</li>

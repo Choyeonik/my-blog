@@ -77,8 +77,6 @@ createRoot(document.getElementById('root')).render(
 
 템플릿의 `main.jsx`에는 `<StrictMode>`로 `<App />`을 감싸는 코드와 `index.css` import가 있었는데, 실습 중에 지우고 `<App />`만 남겼다. `App.css`, `index.css`, `src/assets` 폴더도 같이 정리했다.
 
-<!-- TODO: StrictMode를 뺀 이유를 강의에서 설명했는지? (예: 개발 모드 이중 렌더링으로 콘솔 로그가 두 번 찍히는 게 헷갈려서 등) -->
-<!-- TODO: 프로젝트 생성 명령어 (npm create vite@latest component-app 등) 와 템플릿 선택(React / JavaScript)을 확인해 주세요 -->
 
 ### 2. 컴포넌트 하나 = 파일 하나
 
@@ -221,7 +219,6 @@ import 구문부터 확인하라는 건 맞는 말인데, 한 군데는 바로�
 | named를 default로 불러옴 `import user from "./user"` | default export가 없다는 에러 |
 | 불러놓고 안 씀 | 실행은 정상, 린트 경고 |
 
-<!-- TODO: 실제로 import 때문에 오류를 겪었는지? 겪었다면 어떤 에러 메시지였는지 -->
 
 ### 5. React Router: 주소마다 다른 컴포넌트
 
@@ -375,7 +372,6 @@ import styles from './Navbar.module.css';
 
 다만 지금 `Navbar.module.css`, `Layout.module.css`는 **빈 파일**이다. `styles.nav`, `styles.layout`, `styles.content`에 해당하는 클래스가 정의되지 않았으니 `className`에는 `undefined`가 들어가고, 화면에 적용되는 스타일은 없다. 지금 보이는 스타일은 `NavLink`의 인라인 `activeStyle`뿐이다.
 
-<!-- TODO: module.css에 스타일을 채우는 건 다음 실습에서 하는지? 채웠다면 코드를 받아서 이 절을 보강 -->
 
 ## 결과 (Result)
 
@@ -391,7 +387,6 @@ import styles from './Navbar.module.css';
 - 2편의 "조각을 조립한다"를 파일 단위로 확장했고, 거기에 "주소에 따라 조각을 바꿔 끼운다"를 더했다.
 - 다음 실습이 늘어나도 `module/` 아래에 폴더를 만들고 `Route`와 `NavLink`를 한 줄씩 추가하면 되는 구조가 됐다.
 
-<!-- TODO: npm run dev로 띄워서 메뉴 클릭 시 새로고침 없이 바뀌는 것을 확인했는지? 확인했다면 한 줄 추가 -->
 
 ## 더 학습하면 좋은 개념
 

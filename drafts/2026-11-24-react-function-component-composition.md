@@ -154,7 +154,6 @@ flowchart TD
 | 클래스 | `class="hi"` | `className="hi"` |
 | 인라인 스타일 | `style="background-color: red"` | `style={{backgroundColor: 'red'}}` |
 
-<!-- TODO: Main이 바깥 전역 user를 직접 읽는 구조인데, 강의에서 props로 넘기는 방식도 다음 시간에 다룬다고 했는지? 다뤘다면 다음 편 예고로 한 줄 -->
 
 ### 3. 사소한 차이: script를 #root 밖으로
 

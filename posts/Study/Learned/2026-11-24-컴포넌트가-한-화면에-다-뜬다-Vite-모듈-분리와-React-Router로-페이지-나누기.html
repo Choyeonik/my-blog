@@ -185,9 +185,6 @@ createRoot(document.getElementById(&#39;root&#39;)).render(
 </tr>
 </tbody></table>
 <p>템플릿의 <code>main.jsx</code>에는 <code>&lt;StrictMode&gt;</code>로 <code>&lt;App /&gt;</code>을 감싸는 코드와 <code>index.css</code> import가 있었는데, 실습 중에 지우고 <code>&lt;App /&gt;</code>만 남겼다. <code>App.css</code>, <code>index.css</code>, <code>src/assets</code> 폴더도 같이 정리했다.</p>
-<!-- TODO: StrictMode를 뺀 이유를 강의에서 설명했는지? (예: 개발 모드 이중 렌더링으로 콘솔 로그가 두 번 찍히는 게 헷갈려서 등) -->
-<!-- TODO: 프로젝트 생성 명령어 (npm create vite@latest component-app 등) 와 템플릿 선택(React / JavaScript)을 확인해 주세요 -->
-
 <h3 id="2-컴포넌트-하나--파일-하나">2. 컴포넌트 하나 = 파일 하나</h3>
 <p>첫 모듈은 <code>module/01_intro/01_intro.jsx</code>다.</p>
 <pre><code class="language-jsx">/*
@@ -344,8 +341,6 @@ function App() {
 <td>실행은 정상, 린트 경고</td>
 </tr>
 </tbody></table>
-<!-- TODO: 실제로 import 때문에 오류를 겪었는지? 겪었다면 어떤 에러 메시지였는지 -->
-
 <h3 id="5-react-router-주소마다-다른-컴포넌트">5. React Router: 주소마다 다른 컴포넌트</h3>
 <p>해결책은 <strong>라우팅</strong>이었다. 실습 주석의 정의다.</p>
 <blockquote>
@@ -528,8 +523,6 @@ import styles from &#39;./Navbar.module.css&#39;;
 </code></pre>
 <p>일반 CSS는 어느 파일에서 import해도 페이지 전체에 적용된다. <code>Navbar</code>에서 <code>.nav</code>를 정의하고 다른 컴포넌트에서도 <code>.nav</code>를 정의하면 서로 덮어쓴다. 파일 이름이 <code>.module.css</code>로 끝나면 Vite가 CSS Module로 처리해 클래스 이름을 파일마다 고유하게 바꿔 준다(<a href="https://vite.dev/guide/features#css-modules">Vite - CSS Modules</a>).</p>
 <p>다만 지금 <code>Navbar.module.css</code>, <code>Layout.module.css</code>는 <strong>빈 파일</strong>이다. <code>styles.nav</code>, <code>styles.layout</code>, <code>styles.content</code>에 해당하는 클래스가 정의되지 않았으니 <code>className</code>에는 <code>undefined</code>가 들어가고, 화면에 적용되는 스타일은 없다. 지금 보이는 스타일은 <code>NavLink</code>의 인라인 <code>activeStyle</code>뿐이다.</p>
-<!-- TODO: module.css에 스타일을 채우는 건 다음 실습에서 하는지? 채웠다면 코드를 받아서 이 절을 보강 -->
-
 <h2 id="결과-result">결과 (Result)</h2>
 <table>
 <thead>
@@ -570,8 +563,6 @@ import styles from &#39;./Navbar.module.css&#39;;
 <li>2편의 &quot;조각을 조립한다&quot;를 파일 단위로 확장했고, 거기에 &quot;주소에 따라 조각을 바꿔 끼운다&quot;를 더했다.</li>
 <li>다음 실습이 늘어나도 <code>module/</code> 아래에 폴더를 만들고 <code>Route</code>와 <code>NavLink</code>를 한 줄씩 추가하면 되는 구조가 됐다.</li>
 </ul>
-<!-- TODO: npm run dev로 띄워서 메뉴 클릭 시 새로고침 없이 바뀌는 것을 확인했는지? 확인했다면 한 줄 추가 -->
-
 <h2 id="더-학습하면-좋은-개념">더 학습하면 좋은 개념</h2>
 <ul>
 <li><strong>Props</strong> — 지금 카드들은 <code>user.js</code>의 같은 <code>user</code>만 보여 줄 수 있다. 부모가 값을 넘기는 props를 쓰면 <code>&lt;NameCard name=&quot;...&quot;/&gt;</code>처럼 다른 사람 정보도 같은 컴포넌트로 그릴 수 있다. <code>Navbar</code> 주석의 <code>&lt;Link to=&quot;/props&quot;&gt;</code>가 이 다음 실습으로 보인다.</li>

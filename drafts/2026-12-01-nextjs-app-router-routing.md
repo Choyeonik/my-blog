@@ -61,7 +61,6 @@ date: 2026-12-01
 }
 ```
 
-<!-- TODO: 프로젝트 생성 명령어와 선택한 옵션 (npx create-next-app@latest my-app, TypeScript / ESLint / Tailwind / src 폴더 / App Router 여부) -->
 
 Vite React 프로젝트와 가장 달랐던 건 **`index.html`과 `main.jsx`가 없다**는 점이다. 스켈레톤의 `app/layout.tsx` 주석에 대응 관계를 정리해 두었다.
 
@@ -165,7 +164,6 @@ flowchart TD
 
 12_React에서는 `<Route path="/" element={<Layout/>}>` 안에 자식 `Route`를 넣어서 중첩을 표현했는데, Next.js는 **폴더 안에 `layout.tsx`를 두는 것만으로** 같은 효과가 난다. 페이지를 이동해도 레이아웃은 다시 렌더링되지 않고 `{children}`만 바뀐다.
 
-<!-- TODO: routing/layout.tsx 의 TODO 4 (탭 메뉴 Link)는 아직 비어 있는데, 수업에서 작성했는지? 작성했다면 코드를 받아 이 절에 추가 -->
 
 ### 3. 게시글 목록: map + Link
 
@@ -360,7 +358,6 @@ export default async function SearchPage({ searchParams }: Props) {
 - 게시글 상세 페이지 하나로 5개 게시글을 처리하고, 없는 번호(`100`)와 숫자가 아닌 값(`abc`)은 `notFound()` 한 줄로 404 처리했다.
 - TS 1~2편의 `string → number` 변환, `Post | undefined` 유니온, `Promise<T>` 제네릭, 선택 속성이 전부 실제 라우팅 코드에서 쓰였다. 따로 배운 문법이 왜 필요한지 여기서 연결됐다.
 
-<!-- TODO: npm run dev로 띄워서 /routing/posts/100, /routing/abc 404 화면이나 a 태그 vs Link 새로고침 차이(TODO 2)를 직접 확인했는지? 확인했다면 한 줄 추가 -->
 
 ## 더 학습하면 좋은 개념
 
